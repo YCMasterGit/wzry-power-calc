@@ -11,7 +11,7 @@
     <script>
     // 版本号（放在文件开头供APP读取判断是否需要更新）
     var __APP_VERSION__ = {
-        currentVersion: '5.3-v11'
+        currentVersion: '5.3-v12'
     };
     </script>
     <style>
@@ -2018,6 +2018,13 @@
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
         }
         .sidebar-toggle:hover { padding-right: 11px; box-shadow: 0 4px 16px rgba(255, 215, 0, 0.35); }
+        .sidebar-toggle:active {
+            -webkit-transform: none;
+            transform: none;
+            filter: brightness(0.9);
+        }
+        body.sidebar-open { overflow: hidden; }
+        body.sidebar-open .sidebar-toggle { display: none; }
         .guide-tip {
             top: 8px;
             left: 50%;
@@ -2601,7 +2608,7 @@
     </div>
     
     <div class="container">
-        <h1>⚔️ 王者荣耀<span id="seasonTitleLabel">S45</span>战力计算器 <span id="versionDisplay" style="font-size: 14px; color: #ffd700; opacity: 0.8; margin-left: 8px; display: inline-block; white-space: nowrap;">v5.3-v11</span></h1>
+        <h1>⚔️ 王者荣耀<span id="seasonTitleLabel">S45</span>战力计算器 <span id="versionDisplay" style="font-size: 14px; color: #ffd700; opacity: 0.8; margin-left: 8px; display: inline-block; white-space: nowrap;">v5.3-v12</span></h1>
 
         <!-- 赛季数据切换 -->
         <div class="season-switch" id="seasonSwitch">
@@ -3069,8 +3076,8 @@
 
             <div class="input-group">
                 <label for="targetPower">目标战力</label>
-                <input type="number" id="targetPower" placeholder="例如：10000" min="0" oninput="validateTargetPower()">
-                <div class="error-tip" id="targetPowerError">请输入有效的目标战力（0-50000）</div>
+                <input type="number" id="targetPower" placeholder="例如：10000" min="1" oninput="validateTargetPower()">
+                <div class="error-tip" id="targetPowerError">请输入有效的目标战力（1-50000）</div>
                 <div class="success-tip" id="targetPowerSuccess">✓ 输入有效</div>
             </div>
 
@@ -3482,7 +3489,22 @@
                 `;
             });
             if (!html) {
-                html = '<div class="hero-empty">未找到「' + keyword.replace(/</g, '&lt;') + '」相关英雄<br><span style="font-size:11px;opacity:.75;">试试搜索「伏鹤」「孙权」或切换职业标签</span></div>';
+                const safeKeyword = keyword.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                let otherSeasonHero = null;
+                if (keyword) {
+                    Object.keys(HERO_DATA).forEach(function(groupType) {
+                        (HERO_DATA[groupType] || []).forEach(function(hero) {
+                            if (!otherSeasonHero && hero.season && hero.season !== currentSeasonMode && hero.name.indexOf(keyword) !== -1) {
+                                otherSeasonHero = hero;
+                            }
+                        });
+                    });
+                }
+                let hint = '试试搜索「伏鹤」「孙权」或切换职业标签';
+                if (otherSeasonHero) {
+                    hint = '「' + otherSeasonHero.name + '」属于 ' + otherSeasonHero.season + ' 前瞻数据，请先切换到 ' + otherSeasonHero.season + ' 再选择';
+                }
+                html = '<div class="hero-empty">未找到「' + safeKeyword + '」相关英雄<br><span style="font-size:11px;opacity:.75;">' + hint + '</span></div>';
             }
             grid.innerHTML = html;
         }
@@ -3857,6 +3879,18 @@
         
         // ========== 新增：表单验证函数 ==========
         
+        function clearFieldValidationTips(ids) {
+            ids.forEach(function(id) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.classList.remove('input-error');
+                const err = document.getElementById(id + 'Error');
+                const suc = document.getElementById(id + 'Success');
+                if (err) err.classList.remove('show');
+                if (suc) suc.classList.remove('show');
+            });
+        }
+
         // 验证基础表现分
         function validateBaseScore() {
             const input = document.getElementById('baseScore');
@@ -4140,10 +4174,10 @@
                 input.classList.remove('input-error');
                 if (errorTip) errorTip.classList.remove('show');
                 if (successTip) successTip.classList.remove('show');
-                return true;
+                return false;
             }
             
-            if (value < 0 || value > 50000) {
+            if (value < 1 || value > 50000) {
                 input.classList.add('input-error');
                 if (errorTip) errorTip.classList.add('show');
                 if (successTip) successTip.classList.remove('show');
@@ -4550,6 +4584,17 @@
             toggleChallengeInput();
             document.getElementById('challengeStartScore').value = '';
             document.getElementById('challengeWins').value = '';
+            clearFieldValidationTips(['challengeStartScore', 'challengeWins']);
+            const challengeWarning = document.getElementById('challengeWarning');
+            if (challengeWarning) {
+                challengeWarning.style.display = 'none';
+                challengeWarning.innerHTML = '';
+            }
+            window.weekendDeduction = 0;
+            window.weekendDeductionShown = false;
+            window.weekendDeductionMatches = 0;
+            const oldWeekendWarning = document.getElementById('weekendWarning');
+            if (oldWeekendWarning) oldWeekendWarning.remove();
             const detail = document.querySelector('#resultBox details.result-details');
             if (detail) detail.open = false;
             hideLiveResult();
@@ -4644,7 +4689,7 @@
                 if (!live) {
                     const rankSelect1 = document.getElementById('rankSelect');
                     const rankOption1 = rankSelect1.options[rankSelect1.selectedIndex];
-                    const rankName1 = rankOption1 ? rankOption1.text.replace('（填写星数自动计算上限）', '') : '';
+                    const rankName1 = getRankOptionName(rankOption1);
                     saveCalcRecord({
                         baseScore: baseScore,
                         rankCap: rankCap,
@@ -4844,7 +4889,7 @@
             if (!live) {
                 const rankSelect2 = document.getElementById('rankSelect');
                 const rankOption2 = rankSelect2.options[rankSelect2.selectedIndex];
-                const rankName2 = rankOption2 ? rankOption2.text.replace('（填写星数自动计算上限）', '') : '';
+                const rankName2 = getRankOptionName(rankOption2);
                 saveCalcRecord({
                     baseScore: baseScore,
                     rankCap: rankCap,
@@ -4855,6 +4900,9 @@
                     peakScore: peakScore,
                     selectedSegment: selectedSegment,
                     segmentWins: segmentWins,
+                    challengeEnabled: challengeEnabled,
+                    challengeStartScore: challengeEnabled ? challengeStartScore : 0,
+                    challengeWins: challengeEnabled ? challengeWins : 0,
                     totalPower: totalPower
                 });
             }
@@ -6411,15 +6459,67 @@
             triggerHaptic(15);
             
             try {
-            // 读取目标战力
-            let targetPower = parseInt(document.getElementById('targetPower').value);
-            if (isNaN(targetPower) || targetPower <= 0) {
-                targetPower = 10000; // 默认值
-                document.getElementById('targetPower').value = 10000;
+            // 目标战力：空值/0/超范围都明确提示，不再静默按 10000 计算
+            const targetInput = document.getElementById('targetPower');
+            const targetRaw = targetInput.value.trim();
+            if (targetRaw === '' || !validateTargetPower()) {
+                if (targetRaw === '') {
+                    targetInput.classList.add('input-error');
+                    const err = document.getElementById('targetPowerError');
+                    const suc = document.getElementById('targetPowerSuccess');
+                    if (err) err.classList.add('show');
+                    if (suc) suc.classList.remove('show');
+                }
+                showToast(targetRaw === '' ? '请输入目标战力（1-50000）' : '请输入有效的目标战力（1-50000）', 'error');
+                targetInput.focus();
+                targetInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
             }
-            let baseScore = parseInt(document.getElementById('baseScore').value);
-            if (isNaN(baseScore)) baseScore = 5500;
-            if (baseScore < 0) baseScore = 0;
+            let targetPower = parseInt(targetRaw);
+
+            // 规划要基于上方当前表现分，必须先填写有效值，避免静默按 5500 估算
+            const baseInputEl = document.getElementById('baseScore');
+            const baseRaw = baseInputEl.value.trim();
+            const baseValid = validateBaseScore();
+            if (baseRaw === '' || !baseValid) {
+                if (baseRaw === '') {
+                    baseInputEl.classList.add('input-error');
+                    document.getElementById('baseScoreError').classList.add('show');
+                    document.getElementById('baseScoreSuccess').classList.remove('show');
+                }
+                showToast(baseRaw === '' ? '请先填写英雄基础表现分（0-10000）' : '请检查英雄基础表现分（0-10000）', 'error');
+                baseInputEl.focus();
+                baseInputEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+            let baseScore = parseInt(baseRaw);
+
+            if (isKingRankSelected() && !validateRankStars()) {
+                showToast('请检查当前星数（0-1000）', 'error');
+                document.getElementById('rankStars').focus();
+                return;
+            }
+
+            // 进阶设置：只要填了值就必须在合法范围内，并把折叠面板展开提示
+            const advDetails = document.querySelector('.planning-section details');
+            const advChecks = [
+                ['heroScore', validateHeroScore, '英雄评分'],
+                ['winRate', validateWinRate, '胜率'],
+                ['peakHeroScore', validatePeakHeroScore, '巅峰赛英雄评分'],
+                ['peakWinRate', validatePeakWinRate, '巅峰赛胜率'],
+                ['matchesPlayed', validateMatchesPlayed, '本周已打场次']
+            ];
+            for (const [inputId, validator, label] of advChecks) {
+                const el = document.getElementById(inputId);
+                if (el && el.value.trim() !== '' && !validator()) {
+                    if (advDetails) advDetails.open = true;
+                    const errEl = document.getElementById(inputId + 'Error');
+                    showToast(label + '输入有误：' + (errEl ? errEl.textContent : '请检查范围'), 'error');
+                    el.focus();
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
+            }
             // 段位上限（王者段位根据星数动态计算）
             let rankCap = parseInt(document.getElementById('rankSelect').value);
             if (isKingRankSelected()) {
@@ -6432,7 +6532,22 @@
             const peakEnabled = document.getElementById('peakEnabled').checked;
             let peakScore = 1200;
             if (peakEnabled) {
-                peakScore = parseInt(document.getElementById('peakScore').value);
+                const peakInputEl = document.getElementById('peakScore');
+                if (peakInputEl.value.trim() !== '' && !validatePeakScore()) {
+                    showToast('请检查巅峰赛分数（0-3600）', 'error');
+                    peakInputEl.focus();
+                    peakInputEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
+                const segmentInputEl = document.getElementById('segmentSelect');
+                if (!segmentInputEl.value) {
+                    validateSegment();
+                    showToast('请先在上方选择净胜场分段（或先完成当前战力计算）', 'warning');
+                    segmentInputEl.focus();
+                    segmentInputEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
+                peakScore = parseInt(peakInputEl.value);
                 if (isNaN(peakScore)) peakScore = 1200;
                 if (peakScore < 0) peakScore = 1200;
                 peakScore = Math.min(3600, peakScore);
@@ -6482,10 +6597,16 @@
             const matchesPlayedEl = document.getElementById('matchesPlayed');
             const matchesPlayed = matchesPlayedEl ? (parseInt(matchesPlayedEl.value) || 0) : 0;
             
-            // 考虑周末衰减扣除
+            // 考虑周末衰减扣除（场次变了/少于15把时，之前确认的扣除不再沿用）
+            let weekendDeduction = window.weekendDeduction || 0;
+            if (weekendDeduction > 0 && (matchesPlayed < 15 || (window.weekendDeductionMatches && window.weekendDeductionMatches !== matchesPlayed))) {
+                weekendDeduction = 0;
+                window.weekendDeduction = 0;
+                window.weekendDeductionMatches = 0;
+            }
             let adjustedBaseScore = baseScore;
-            if (window.weekendDeduction && window.weekendDeduction > 0) {
-                adjustedBaseScore = Math.max(0, baseScore - window.weekendDeduction);
+            if (weekendDeduction > 0) {
+                adjustedBaseScore = Math.max(0, baseScore - weekendDeduction);
             }
             
             // 计算排位冲分效率
@@ -6495,11 +6616,11 @@
             const peakEfficiency = calculatePeakEfficiency(peakHeroScore, peakWinRate, scoreMatchState, peakScore, baseScore);
             
             // 生成方案
-            const plans = generatePlans(targetPower, adjustedBaseScore, rankCap, peakEnabled, peakScore, includeChallenge, actualCurrentPower, selectedSegment, segmentWins, heroScore, winRate, scoreMatchState, rankEfficiency, peakEfficiency, peakHeroScore, peakWinRate, matchesPlayed, window.weekendDeduction, challengeEnabled, challengeWins, challengeStartScore);
+            const plans = generatePlans(targetPower, adjustedBaseScore, rankCap, peakEnabled, peakScore, includeChallenge, actualCurrentPower, selectedSegment, segmentWins, heroScore, winRate, scoreMatchState, rankEfficiency, peakEfficiency, peakHeroScore, peakWinRate, matchesPlayed, weekendDeduction, challengeEnabled, challengeWins, challengeStartScore);
             renderPlans(plans, targetPower);
             
             // 显示周末衰减提醒（如果是周末且满45把）
-            if (isWeekend() && matchesPlayed >= 45 && !window.weekendDeductionShown) {
+            if (isWeekend() && matchesPlayed >= 15 && !window.weekendDeductionShown) {
                 // 延迟一下，等渲染完成
                 setTimeout(() => {
                     showWeekendWarning();
@@ -6513,7 +6634,7 @@
             // 保存规划记录（包含方案详情）
             const rankSelectP = document.getElementById('rankSelect');
             const rankOptionP = rankSelectP.options[rankSelectP.selectedIndex];
-            const rankNameP = rankOptionP ? rankOptionP.text.replace('（填写星数自动计算上限）', '') : '';
+            const rankNameP = getRankOptionName(rankOptionP);
             savePlanRecord({
                 targetPower: targetPower,
                 currentPower: actualCurrentPower,
@@ -6830,7 +6951,9 @@
                 
                 const warningDiv = document.createElement('div');
                 warningDiv.innerHTML = warningHtml;
-                planningResult.insertBefore(warningDiv.firstChild, planningResult.firstChild);
+                if (warningDiv.firstElementChild) {
+                    planningResult.insertBefore(warningDiv.firstElementChild, planningResult.firstChild);
+                }
             }
         }
         
@@ -6844,18 +6967,25 @@
         function applyWeekendDeduction() {
             const input = document.getElementById('deductionInput');
             if (input) input.style.display = 'block';
+            const deductionField = document.getElementById('actualDeduction');
+            if (deductionField) deductionField.focus();
         }
         
         // 确认扣除并重新计算
         function confirmDeduction() {
-            const deduction = parseInt(document.getElementById('actualDeduction').value) || 0;
-            if (deduction <= 0) {
-                showToast('请输入有效的扣除数值');
+            const deductionInput = document.getElementById('actualDeduction');
+            const raw = deductionInput ? deductionInput.value.trim() : '';
+            const deduction = parseInt(raw);
+            if (raw === '' || isNaN(deduction) || deduction <= 0 || !validateActualDeduction()) {
+                showToast('请输入有效的扣除数值（1-5000）', 'error');
+                if (deductionInput) deductionInput.focus();
                 return;
             }
             
-            // 保存到全局变量，规划时使用
+            // 保存到全局变量，规划时使用（同时记录对应场次，场次变了自动失效）
             window.weekendDeduction = deduction;
+            const matchesEl = document.getElementById('matchesPlayed');
+            window.weekendDeductionMatches = matchesEl ? (parseInt(matchesEl.value) || 0) : 0;
             
             // 重新生成规划
             runPlanning();
@@ -6955,12 +7085,14 @@
         function openSidebar() {
             document.getElementById('sidebar').classList.add('open');
             document.getElementById('sidebarOverlay').classList.add('show');
+            document.body.classList.add('sidebar-open');
         }
         
         // 关闭侧边栏
         function closeSidebar() {
             document.getElementById('sidebar').classList.remove('open');
             document.getElementById('sidebarOverlay').classList.remove('show');
+            document.body.classList.remove('sidebar-open');
         }
         
         // 切换侧边栏
@@ -7434,10 +7566,19 @@
             '王者'
         ];
         
+        // 去掉段位选项里的补充说明，只保留纯段位名（如“铂金IV（上限3450）”→“铂金IV”）
+        function normalizeRankName(name) {
+            return String(name || '').replace(/（[^）]*）/g, '').trim();
+        }
+
+        function getRankOptionName(option) {
+            return normalizeRankName(option ? option.text : '');
+        }
+
         // 获取段位等级（数值越大段位越高）
         function getRankLevel(rankName) {
             if (!rankName) return -1;
-            return RANK_ORDER.indexOf(rankName);
+            return RANK_ORDER.indexOf(normalizeRankName(rankName));
         }
         
         // 获取某个段位的最大星数
@@ -7577,6 +7718,16 @@
         
         // 清空战力计算记录
         function clearCalcRecords() {
+            let count = 0;
+            try {
+                const records = JSON.parse(localStorage.getItem(STORAGE_KEY_CALC) || '[]');
+                count = Array.isArray(records) ? records.length : 0;
+            } catch (e) { count = 0; }
+            if (!count) {
+                showToast('暂无战力计算记录', 'info');
+                return;
+            }
+            if (!confirm('确定清空全部 ' + count + ' 条战力计算记录吗？\n清空后无法恢复。')) return;
             localStorage.removeItem(STORAGE_KEY_CALC);
             renderCalcRecords();
             showToast('已清空所有战力计算记录', 'success');
@@ -7597,6 +7748,16 @@
         
         // 清空规划方案记录
         function clearPlanRecords() {
+            let count = 0;
+            try {
+                const records = JSON.parse(localStorage.getItem(STORAGE_KEY_PLAN) || '[]');
+                count = Array.isArray(records) ? records.length : 0;
+            } catch (e) { count = 0; }
+            if (!count) {
+                showToast('暂无规划方案记录', 'info');
+                return;
+            }
+            if (!confirm('确定清空全部 ' + count + ' 条规划方案记录吗？\n清空后无法恢复。')) return;
             localStorage.removeItem(STORAGE_KEY_PLAN);
             renderPlanRecords();
             showToast('已清空所有规划方案记录', 'success');
@@ -7647,15 +7808,25 @@
                     updateHeroTabUI(currentHeroTab);
                     try { localStorage.setItem('selectedHero', JSON.stringify(currentHero)); } catch (e) {}
                 }
-                document.getElementById('baseScore').value = record.baseScore || '';
-                // 恢复段位（优先用rankValue，兼容旧记录用rankCap）
+                document.getElementById('baseScore').value = record.baseScore !== undefined && record.baseScore !== null ? record.baseScore : '';
+                // 恢复段位：优先按段位名精确匹配（铂金V/IV 共用同一个上限值，不能只靠 value）
                 const rankSelect = document.getElementById('rankSelect');
-                const rankValue = record.rankValue || record.rankCap || 2000;
-                rankSelect.value = rankValue;
-                // 如果设置失败（比如旧记录的rankCap不是option的value），尝试找到最接近的段位
-                if (rankSelect.selectedIndex === -1) {
-                    // 找一个默认的段位
-                    rankSelect.selectedIndex = 0;
+                const wantedRankName = normalizeRankName(record.rankName || '');
+                let matchedRankIndex = -1;
+                if (wantedRankName) {
+                    for (let i = 0; i < rankSelect.options.length; i++) {
+                        if (normalizeRankName(rankSelect.options[i].textContent) === wantedRankName) {
+                            matchedRankIndex = i;
+                            break;
+                        }
+                    }
+                }
+                if (matchedRankIndex >= 0) {
+                    rankSelect.selectedIndex = matchedRankIndex;
+                } else {
+                    const rankValue = record.rankValue || record.rankCap || 2000;
+                    rankSelect.value = rankValue;
+                    if (rankSelect.selectedIndex === -1) rankSelect.selectedIndex = 0;
                 }
                 // 恢复星数
                 const starsInput = document.getElementById('rankStars');
@@ -7671,19 +7842,49 @@
                     validateRankStars();
                 }
                 
+                const peakScoreInput = document.getElementById('peakScore');
+                const segmentSelectInput = document.getElementById('segmentSelect');
+                const segmentWinsInput = document.getElementById('segmentWins');
+                const challengeCheckbox = document.getElementById('challengeEnabled');
                 if (record.peakEnabled) {
                     document.getElementById('peakEnabled').checked = true;
                     document.getElementById('peakRelatedUI').style.display = 'block';
-                    document.getElementById('peakScore').value = record.peakScore || '';
+                    peakScoreInput.value = record.peakScore !== undefined && record.peakScore !== null ? record.peakScore : '';
                     updateSegmentOptions();
                     if (record.selectedSegment) {
-                        document.getElementById('segmentSelect').value = record.selectedSegment;
-                        document.getElementById('segmentWins').value = record.segmentWins || '';
+                        segmentSelectInput.value = record.selectedSegment;
+                        segmentWinsInput.value = record.segmentWins !== undefined && record.segmentWins !== null ? record.segmentWins : '';
+                        validateSegment();
+                        updateWinsHint();
+                        updateSegmentWinsMax();
+                        validateSegmentWins();
+                    }
+                    // 恢复挑战赛状态（旧记录没有这些字段时按未开启处理）
+                    clearFieldValidationTips(['challengeStartScore', 'challengeWins']);
+                    challengeCheckbox.checked = !!record.challengeEnabled;
+                    toggleChallengeInput();
+                    document.getElementById('challengeStartScore').value = record.challengeEnabled && record.challengeStartScore !== undefined ? record.challengeStartScore : '';
+                    document.getElementById('challengeWins').value = record.challengeEnabled && record.challengeWins !== undefined ? record.challengeWins : '';
+                    if (record.challengeEnabled) {
+                        validateChallengeStartScore();
+                        validateChallengeWins();
                     }
                 } else {
                     document.getElementById('peakEnabled').checked = false;
                     document.getElementById('peakRelatedUI').style.display = 'none';
+                    peakScoreInput.value = '';
+                    segmentSelectInput.value = '';
+                    segmentWinsInput.value = '';
+                    challengeCheckbox.checked = false;
+                    toggleChallengeInput();
+                    document.getElementById('challengeStartScore').value = '';
+                    document.getElementById('challengeWins').value = '';
+                    clearFieldValidationTips(['peakScore', 'segmentWins', 'challengeStartScore', 'challengeWins']);
                 }
+                validateBaseScore();
+                if (record.peakEnabled) validatePeakScore();
+                const challengeWarningEl = document.getElementById('challengeWarning');
+                if (challengeWarningEl) challengeWarningEl.style.display = 'none';
                 
                 if (typeof scheduleLiveCalc === 'function') scheduleLiveCalc(0);
                 showToast('已加载历史记录', 'info');
@@ -7842,10 +8043,10 @@
         // 配置：云端版本信息地址（用户需要自己部署这个JSON文件）
         const UPDATE_CONFIG = {
             // 请将这个地址替换为你自己的版本信息文件地址
-            versionUrl: 'https://king-battle-power-calculation-updates.oss-cn-hangzhou.aliyuncs.com/version.json',
+            versionUrl: './version.json',
             // 当前版本
-            currentVersion: '5.3-v11',
-            currentVersionName: 'v5.3-v11'
+            currentVersion: '5.3-v12',
+            currentVersionName: 'v5.3-v12'
         };
         
         // 最新版本信息缓存
@@ -8054,6 +8255,12 @@
                 modal.classList.remove('show');
             }
         }
+
+        // 关闭更新弹窗里的下载提示气泡
+        function closeDownloadTip() {
+            const tip = document.getElementById('downloadTipBubble');
+            if (tip) tip.style.display = 'none';
+        }
         
         // 渲染更新日志
         function renderChangelog(changelog) {
@@ -8138,9 +8345,10 @@
             }
             
             container.innerHTML = html;
+            historyExpanded = false;
         }
         
-        // 切换历史版本显示
+        // 切换历史版本显示（按当前 DOM 真实状态切换，避免重新渲染后状态错乱）
         let historyExpanded = false;
         function toggleHistoryVersions() {
             const historyDiv = document.getElementById('historyVersions');
@@ -8149,17 +8357,18 @@
             
             if (!historyDiv) return;
             
-            historyExpanded = !historyExpanded;
+            const willExpand = historyDiv.style.display === 'none';
+            historyDiv.style.display = willExpand ? 'block' : 'none';
+            const hiddenCount = historyDiv.querySelectorAll('.changelog-item').length;
             
-            if (historyExpanded) {
-                historyDiv.style.display = 'block';
-                toggleText.textContent = '收起历史版本';
-                toggleArrow.textContent = '▲';
+            if (willExpand) {
+                if (toggleText) toggleText.textContent = '收起历史版本';
+                if (toggleArrow) toggleArrow.textContent = '▲';
             } else {
-                historyDiv.style.display = 'none';
-                toggleText.textContent = '查看更多历史版本';
-                toggleArrow.textContent = '▼';
+                if (toggleText) toggleText.textContent = '查看更多历史版本 (' + hiddenCount + '个)';
+                if (toggleArrow) toggleArrow.textContent = '▼';
             }
+            historyExpanded = willExpand;
         }
         
         // 热更新前自检：确认远端 HTML 完整、可被壳读取到版本号，且版本等于云端 latestVersion
