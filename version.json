@@ -1,13 +1,26 @@
 {
-  "latestVersion": "6.3-v1",
-  "latestVersionName": "v6.3-v1",
-  "versionCode": 63,
+  "latestVersion": "6.4-v1",
+  "latestVersionName": "v6.4-v1",
+  "versionCode": 64,
   "releaseDate": "2026-12-26",
-  "fileSize": "610KB",
+  "fileSize": "625KB",
   "forceFullUpdate": false,
   "htmlUrl": "https://king-battle-power-calculation-updates.oss-cn-hangzhou.aliyuncs.com/calculator.html",
-  "downloadUrl": "https://king-battle-power-calculation-updates.oss-cn-hangzhou.aliyuncs.com/wzry_power_calc_v6.3-v1.zip",
+  "downloadUrl": "https://king-battle-power-calculation-updates.oss-cn-hangzhou.aliyuncs.com/wzry_power_calc_v6.4-v1.zip",
   "changelog": [
+    {
+      "version": "6.4-v1",
+      "versionName": "v6.4-v1",
+      "date": "2026-12-26",
+      "type": "大版本",
+      "changes": [
+        "⭐ 王者星数滑块改为前细后粗：0-100 星逐星可调（每格 1 星，占滑轨前半段）、100-200 星约 2 星一格、200-500 星每 5 星占 1 格、500-1000 星压缩到滑轨最后 8%（每格 5 到 12 星）；滑轨下方新增 0 / 100 / 200 / 300 / 1000 星刻度，拖到哪都能一眼看清大概几星。键盘 → 每次 +1 星、Shift+→ +10 星，手动输入任意星数滑块自动吸附到对应位置；其他段位（青铜到星耀 0-3/4/5 星）保持线性刻度不受影响",
+        "🎯 英雄基础表现分滑块同样前细后粗：3000-5000 核心区占滑轨一半（4000-5000 每格约 3 分，最精细）、0-3000 占前 15%、6100 以上占后 20%、8400 以上压缩到最后 5%；滑轨下方新增 0 / 3000 / 4000 / 5000 / 6100 / 8400 刻度；输入 4321 这类具体分数滑块自动落到对应位置，键盘 → 每次 +10 分、Shift+→ +100 分",
+        "🔍 巅峰系数曲线探针新增预估战力：点击或拖动曲线任意位置，除显示「探针 X 分 → 巅峰系数 Y%」外，再显示「预估战力 Z」以及和当前总战力的差值（如「探针 2300 分 → 巅峰系数 248.0% → 预估战力 15,128 · 比当前 +1.4% · +86 战力」），曲线上探针气泡同步带上战力",
+        "🛡️ 探针预估口径更可靠：表现分超过 6100 一律按 6100 封顶计算并注明「表现分 6500 已按 6100 封顶」；有效表现分同时不超过当前段位与探针巅峰分各自上限中的较高者（低分段低巅峰分不会算出虚高战力，并注明「受当前段位/探针巅峰上限限制」）；开启挑战赛时把当前挑战赛加成计入总系数并注明「已含挑战赛加成 +x%」；探针落回当前巅峰分时提示「就在当前分上」且与页面总战力一致",
+        "🧪 测试与发布：单元测试 222 条全过（新增非线性滑块断点/反解/单调/逐星可达与探针 6100 封顶/分段上限/挑战赛 30 条），headless Edge 真实流程 E2E 76 项、v6.3 回归专项 47 项、v6.4 专项 QA 39 项全过（含桌面与手机 390 刻度位置/拖动/键盘/探针点击/封顶标注/无横向溢出/无 JS 报错）；版本号统一为 v6.4-v1，同步更新 version.json、PWA 缓存版本与整包 wzry_power_calc_v6.4-v1.zip"
+      ]
+    },
     {
       "version": "6.3-v1",
       "versionName": "v6.3-v1",

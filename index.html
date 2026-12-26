@@ -13,7 +13,7 @@
     <script>
     // 版本号（放在文件开头供APP读取判断是否需要更新）
     var __APP_VERSION__ = {
-        currentVersion: '6.3-v1'
+        currentVersion: '6.4-v1'
     };
     </script>
     <script>
@@ -2790,6 +2790,8 @@
         .peak-chart-probe { font-size: 12px; color: var(--text-tertiary); line-height: 1.5; }
         .peak-chart-probe.active { color: var(--text-primary); }
         .peak-chart-probe b { color: var(--color-info, #00aaff); }
+        .peak-chart-probe b.peak-probe-power { color: var(--color-primary, #ffd700); }
+        .peak-probe-note { display: block; margin-top: 2px; font-size: 11px; color: var(--text-tertiary); line-height: 1.45; }
         .peak-probe-delta { font-size: 11px; color: var(--text-tertiary); margin-left: 4px; }
         .peak-probe-delta.up { color: #51cf66; }
         .peak-probe-delta.down { color: #ff6b6b; }
@@ -2839,6 +2841,37 @@
         .slider-row.slider-auto { margin-top: 8px; }
         .slider-row.slider-auto .slider-scale { gap: 6px; }
         .slider-row.slider-auto .slider-scale span { white-space: nowrap; }
+        /* 非线性滑轨的刻度：按真实位置摆放（前细后粗，核心区间占更多轨道） */
+        .slider-row.slider-auto .slider-scale.ticks {
+            position: relative;
+            display: block;
+            height: 15px;
+            margin: 6px 10px 0;
+            gap: 0;
+        }
+        .slider-row.slider-auto .slider-scale.ticks .slider-tick {
+            position: absolute;
+            top: 0;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            font-size: 10px;
+            line-height: 15px;
+            color: var(--text-muted);
+        }
+        .slider-row.slider-auto .slider-scale.ticks .slider-tick::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: -5px;
+            width: 1px;
+            height: 4px;
+            background: var(--border-subtle);
+            transform: translateX(-50%);
+        }
+        .slider-row.slider-auto .slider-scale.ticks .slider-tick.at-start { transform: translateX(0); }
+        .slider-row.slider-auto .slider-scale.ticks .slider-tick.at-start::before { left: 0; }
+        .slider-row.slider-auto .slider-scale.ticks .slider-tick.at-end { transform: translateX(-100%); }
+        .slider-row.slider-auto .slider-scale.ticks .slider-tick.at-end::before { left: 100%; }
 
         /* ============================================================
            英雄上榜分数线模块（四区最低上榜线）
@@ -3469,7 +3502,7 @@
     </div>
     
     <div class="container">
-        <h1>⚔️ 王者荣耀<span id="seasonTitleLabel">S45</span>战力计算器 <span id="versionDisplay" style="font-size: 14px; color: #ffd700; opacity: 0.8; margin-left: 8px; display: inline-block; white-space: nowrap;">v6.3-v1</span></h1>
+        <h1>⚔️ 王者荣耀<span id="seasonTitleLabel">S45</span>战力计算器 <span id="versionDisplay" style="font-size: 14px; color: #ffd700; opacity: 0.8; margin-left: 8px; display: inline-block; white-space: nowrap;">v6.4-v1</span></h1>
 
         <!-- 赛季数据切换 -->
         <div class="season-switch" id="seasonSwitch">
@@ -3691,7 +3724,7 @@
                 <canvas id="peakLineChart" class="chart-canvas" tabindex="0" aria-label="巅峰系数成长曲线，可点击或拖动曲线放置探针"></canvas>
                 <div class="peak-chart-meta">
                     <div class="peak-chart-chips" id="peakChartAnchors"></div>
-                    <div class="peak-chart-probe" id="peakProbeInfo">👆 点击或拖动曲线：放置可移动探针，查看任意分数对应的巅峰系数</div>
+                    <div class="peak-chart-probe" id="peakProbeInfo">👆 点击或拖动曲线：放置可移动探针，查看任意分数对应的巅峰系数与预估战力</div>
                 </div>
             </div>
 
@@ -5688,9 +5721,9 @@
                 });
             }
             // 折线图：points=[{x,y(小数系数)}]
-            // opts 可为旧的 markerX 数字，或 { markerX, anchors:[{x,coef}], probeX, onProbe }
+            // opts 可为旧的 markerX 数字，或 { markerX, anchors:[{x,coef}], probeX, probePower, onProbe }
             // anchors = 当前分两侧整百对比锚点（金色竖虚线 + 圆点 + 顶部分数）；
-            // probeX  = 玩家点击/拖动出来的动态探针（蓝色点 + 蓝色竖虚线 + 标签）
+            // probeX  = 玩家点击/拖动出来的动态探针（蓝色点 + 蓝色竖虚线 + 标签：分数 · 系数 · 预估战力）
             function line(canvas, points, opts) {
                 const o = (opts && typeof opts === 'object') ? opts : { markerX: opts };
                 canvas.__chartRedraw = function () { line(canvas, points, o); };
@@ -5813,7 +5846,8 @@
                         ctx.strokeStyle = infoBlue; ctx.lineWidth = 2.5; ctx.stroke();
                         ctx.beginPath(); ctx.arc(px, py, 2, 0, Math.PI * 2);
                         ctx.fillStyle = infoBlue; ctx.fill();
-                        const plbl = '探针 ' + probeX + ' · ' + (pv * 100).toFixed(1) + '%';
+                        let plbl = '探针 ' + probeX + ' · ' + (pv * 100).toFixed(1) + '%';
+                        if (o.probePower != null && isFinite(o.probePower)) plbl += ' · ' + Math.round(Number(o.probePower)).toLocaleString() + ' 战力';
                         const side = px < (pad.l + pw * 0.62) ? 'left' : 'right';
                         const below = (py + 20) < (pad.t + ph - 6);
                         pill(plbl, px + (side === 'left' ? 9 : -9), below ? py + 19 : py - 19, side, infoBlue + '22', infoBlue, cssVar('--text-primary', '#fff'), 10);
@@ -5863,6 +5897,33 @@
             return out;
         }
 
+        // 探针预估战力（纯函数，与主计算器同口径）：
+        // 有效表现分 = min(玩家表现分, 6100, max(当前段位表现分上限, 探针巅峰分对应的表现分上限))
+        // 总系数 = 探针巅峰系数 + 当前挑战赛加成（每胜额外系数 × 胜场，基数沿用挑战赛初始分）
+        function computeProbePowerInfo(params) {
+            if (!params) return null;
+            const probeScore = Math.round(Number(params.probeScore));
+            if (!isFinite(probeScore)) return null;
+            const coef = getPreciseCoefficient(probeScore);
+            const rawBase = Math.max(0, Number(params.baseScore) || 0);
+            const capped6100 = Math.min(rawBase, 6100);
+            const rankCap = Math.max(0, Number(params.rankCap) || 0);
+            const peakCap = getPeakCap(probeScore);
+            const stageCap = Math.max(rankCap, peakCap);
+            const effectiveBase = Math.min(capped6100, stageCap);
+            const challengeBonus = Math.max(0, Number(params.challengeBonus) || 0);
+            const totalCoef = coef + challengeBonus;
+            const power = Math.round(effectiveBase * totalCoef);
+            const curRaw = Number(params.currentPower);
+            const currentDelta = (params.currentPower != null && isFinite(curRaw)) ? power - Math.round(curRaw) : null;
+            return {
+                probeScore: probeScore, coef: coef, challengeBonus: challengeBonus, totalCoef: totalCoef,
+                rawBase: rawBase, capped6100: capped6100, peakCap: peakCap, rankCap: rankCap, stageCap: stageCap,
+                effectiveBase: effectiveBase, power: power, currentDelta: currentDelta,
+                hit6100Cap: rawBase > 6100, hitStageCap: effectiveBase < capped6100
+            };
+        }
+
         // 巅峰系数曲线状态：当前巅峰分 + 玩家拖出来的探针位置（本页会话内保留，便于左右对比）
         let peakChartState = { markerScore: null, probeX: null };
 
@@ -5876,6 +5937,48 @@
             }).join('');
         }
 
+        // 从当前表单读取探针战力所需的上下文（表现分、段位上限、挑战赛加成、当前总战力）
+        function getProbePowerContext() {
+            const baseEl = document.getElementById('baseScore');
+            const rawBase = baseEl ? parseInt(baseEl.value, 10) : NaN;
+            let rankCap = parseInt((document.getElementById('rankSelect') || {}).value, 10) || 0;
+            if (typeof isKingRankSelected === 'function' && isKingRankSelected()) {
+                const stars = parseInt((document.getElementById('rankStars') || {}).value, 10) || 0;
+                rankCap = getKingRankCap(stars);
+            }
+            let challengeBonus = 0;
+            const chk = document.getElementById('challengeEnabled');
+            if (chk && chk.checked) {
+                let start = parseInt((document.getElementById('challengeStartScore') || {}).value, 10);
+                if (isNaN(start)) {
+                    const ps = parseInt((document.getElementById('peakScore') || {}).value, 10);
+                    start = isNaN(ps) ? 1200 : ps;
+                }
+                start = Math.max(0, Math.min(3600, start));
+                let wins = (document.getElementById('challengeWins') || {}).value;
+                wins = (wins === '' || wins == null) ? 3 : parseInt(wins, 10);
+                if (isNaN(wins)) wins = 3;
+                wins = Math.max(0, Math.min(12, wins));
+                challengeBonus = wins * getChallengePerWinBonus(start);
+            }
+            let currentPower = null;
+            const rb = document.getElementById('resultBox');
+            if (rb && rb.style.display !== 'none') {
+                const tp = document.getElementById('totalPower');
+                const n = tp ? parseInt(String(tp.textContent).replace(/[^\d]/g, ''), 10) : NaN;
+                if (!isNaN(n)) currentPower = n;
+            }
+            return { baseScore: isNaN(rawBase) ? 0 : rawBase, rankCap: rankCap, challengeBonus: challengeBonus, currentPower: currentPower };
+        }
+        function getProbePowerInfo(probeX) {
+            if (probeX == null) return null;
+            const c = getProbePowerContext();
+            return computeProbePowerInfo({
+                probeScore: probeX, baseScore: c.baseScore, rankCap: c.rankCap,
+                challengeBonus: c.challengeBonus, currentPower: c.currentPower
+            });
+        }
+
         function updatePeakProbeInfo() {
             const el = document.getElementById('peakProbeInfo');
             if (!el) return;
@@ -5883,19 +5986,50 @@
             const ms = peakChartState.markerScore;
             if (px == null) {
                 el.className = 'peak-chart-probe';
-                el.textContent = '👆 点击或拖动曲线：放置可移动探针，查看任意分数对应的巅峰系数';
+                el.textContent = '👆 点击或拖动曲线：放置可移动探针，查看任意分数对应的巅峰系数与预估战力';
+                el.removeAttribute('data-probe-score');
+                el.removeAttribute('data-probe-coef');
+                el.removeAttribute('data-probe-power');
                 return;
             }
             const coef = getPreciseCoefficient(px);
+            const info = getProbePowerInfo(px);
             let html = '🔍 探针 <b>' + px + '</b> 分 → 巅峰系数 <b>' + (coef * 100).toFixed(1) + '%</b>';
-            if (ms != null && ms !== px) {
-                const d = (coef - getPreciseCoefficient(ms)) * 100;
-                html += ' <span class="peak-probe-delta ' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '比当前 +' : '比当前 ') + d.toFixed(1) + '%</span>';
-            } else if (ms != null && ms === px) {
-                html += ' <span class="peak-probe-delta">（就在当前分上）</span>';
+            if (info) {
+                html += ' → 预估战力 <b class="peak-probe-power">' + info.power.toLocaleString() + '</b>';
+                // 与当前对比：系数差 + 战力差（当前总战力可用时）
+                if (ms != null) {
+                    const dCoef = (coef - getPreciseCoefficient(ms)) * 100;
+                    const dPower = info.currentDelta;
+                    if (ms === px) {
+                        html += ' <span class="peak-probe-delta">（就在当前分上）</span>';
+                    } else if (dPower != null) {
+                        const cls = dPower > 0 ? 'up' : (dPower < 0 ? 'down' : '');
+                        html += ' <span class="peak-probe-delta ' + cls + '">比当前 ' + (dCoef >= 0 ? '+' : '') + dCoef.toFixed(1) + '% · ' + (dPower >= 0 ? '+' : '') + dPower.toLocaleString() + ' 战力</span>';
+                    } else {
+                        html += ' <span class="peak-probe-delta ' + (dCoef >= 0 ? 'up' : 'down') + '">比当前 ' + (dCoef >= 0 ? '+' : '') + dCoef.toFixed(1) + '%</span>';
+                    }
+                }
+                const notes = [];
+                if (info.rawBase <= 0) {
+                    notes.push('填入英雄基础表现分后即可算出预估战力');
+                } else if (info.hit6100Cap) {
+                    notes.push('表现分 ' + info.rawBase.toLocaleString() + ' 已按 6100 封顶');
+                } else {
+                    notes.push('按表现分 ' + info.effectiveBase.toLocaleString() + ' 计');
+                }
+                if (info.hitStageCap && info.rawBase > 0) notes.push('受当前段位/探针巅峰上限限制，有效表现分 ' + info.effectiveBase.toLocaleString());
+                if (info.challengeBonus > 0) notes.push('已含挑战赛加成 +' + (info.challengeBonus * 100).toFixed(1) + '%');
+                html += '<span class="peak-probe-note">' + notes.join(' · ') + '</span>';
             }
             el.className = 'peak-chart-probe active';
             el.innerHTML = html;
+            el.setAttribute('data-probe-score', String(px));
+            el.setAttribute('data-probe-coef', (coef * 100).toFixed(1));
+            if (info) {
+                el.setAttribute('data-probe-power', String(info.power));
+                el.setAttribute('data-probe-base', String(info.effectiveBase));
+            }
         }
 
         function renderPeakChart(markerScore) {
@@ -5910,10 +6044,12 @@
                 if (peakChartState.probeX != null) peakChartState.probeX = Math.max(mn, Math.min(mx, peakChartState.probeX));
             }
             const anchors = computePeakChartAnchors(peakChartState.markerScore, points);
+            const probeInfo = getProbePowerInfo(peakChartState.probeX);
             WzryCharts.line(canvas, points, {
                 markerX: peakChartState.markerScore,
                 anchors: anchors,
                 probeX: peakChartState.probeX,
+                probePower: probeInfo ? probeInfo.power : null,
                 onProbe: function (x) {
                     peakChartState.probeX = x;
                     renderPeakChart(peakChartState.markerScore);
@@ -6053,11 +6189,45 @@
         // ===== 统一滑块系统：给更多数值输入框挂上 range 滑块，和数字框双向联动 =====
         // 巅峰分已有手写滑块（#peakScoreSlider），不在这个列表里。
         // max 可以是函数：跟着段位（星数）、所选分段（净胜场）动态变化；scale(max) 返回刻度文案。
+        // nonlinear(max)：返回分段线性映射断点 [[数值, 占滑轨百分比], ...]；常见区间占更多轨道（前细后粗），滑轨内部用 0-1000 位置值。
+        // ticks()：非线性滑轨上按真实位置标注的刻度（[数值, 文案]）。
+        const SLIDER_POS_MAX = 1000;
+        const SLIDER_NONLINEAR = {
+            // 王者星数：0-100 星占 50%（逐星可调），100-200 占 20%，200-300 占 12%，300-500 占 10%，500-1000 占 8%
+            rankStarsKing: [[0, 0], [100, 50], [200, 70], [300, 82], [500, 92], [1000, 100]],
+            // 英雄基础表现分：3000-5000 核心区间占 50%（4000-5000 最细 30%），6100 以上逐渐变粗，8400-10000 最粗
+            baseScore: [[0, 0], [1500, 5], [3000, 15], [4000, 35], [5000, 65], [6100, 80], [8400, 95], [10000, 100]]
+        };
+        // 数值 → 滑轨位置（0..1000），纯函数，单测直接调用
+        function sliderValueToPos(bp, value) {
+            if (!bp || bp.length < 2) return 0;
+            const v = Math.max(bp[0][0], Math.min(bp[bp.length - 1][0], Number(value) || 0));
+            for (let i = 0; i < bp.length - 1; i++) {
+                const v0 = bp[i][0], p0 = bp[i][1], v1 = bp[i + 1][0], p1 = bp[i + 1][1];
+                if (v <= v1) return Math.round((p0 + (v - v0) / (v1 - v0) * (p1 - p0)) * SLIDER_POS_MAX / 100);
+            }
+            return SLIDER_POS_MAX;
+        }
+        // 滑轨位置（0..1000）→ 数值（四舍五入到整数），纯函数
+        function sliderPosToValue(bp, pos) {
+            if (!bp || bp.length < 2) return 0;
+            const pct = Math.max(0, Math.min(100, Number(pos) / SLIDER_POS_MAX * 100));
+            for (let i = 0; i < bp.length - 1; i++) {
+                const v0 = bp[i][0], p0 = bp[i][1], v1 = bp[i + 1][0], p1 = bp[i + 1][1];
+                if (pct <= p1) return Math.round(v0 + (pct - p0) / (p1 - p0) * (v1 - v0));
+            }
+            return Math.round(bp[bp.length - 1][0]);
+        }
         const INPUT_SLIDER_CONFIGS = [
-            { id: 'rankStars', min: 0, step: 1,
+            { id: 'rankStars', min: 0, step: 1, keyStep: 1,
               max: function () { const rg = document.getElementById('rankSelect'); const t = rg && rg.options[rg.selectedIndex] ? rg.options[rg.selectedIndex].text : ''; return t.includes('王者') ? 1000 : Math.max(1, getMaxStarsForRank(t) || 5); },
-              scale: function (mx) { return ['0', mx === 1000 ? '500 星' : Math.round(mx / 2) + ' 星', mx === 1000 ? '1000 星' : mx + ' 星']; } },
-            { id: 'baseScore', min: 0, max: 10000, step: 10, scale: function () { return ['0', '5000', '10000']; } },
+              nonlinear: function (mx) { return mx === 1000 ? SLIDER_NONLINEAR.rankStarsKing : null; },
+              ticks: function () { return [[0, '0'], [100, '100'], [200, '200'], [300, '300'], [1000, '1000 星']]; },
+              scale: function (mx) { return ['0', mx === 1000 ? '100 星' : Math.round(mx / 2) + ' 星', mx === 1000 ? '1000 星' : mx + ' 星']; } },
+            { id: 'baseScore', min: 0, max: 10000, step: 10, keyStep: 10,
+              nonlinear: function () { return SLIDER_NONLINEAR.baseScore; },
+              ticks: function () { return [[0, '0'], [3000, '3000'], [4000, '4000'], [5000, '5000'], [6100, '6100'], [8400, '8400']]; },
+              scale: function () { return ['0', '5000', '10000']; } },
             { id: 'segmentWins', min: 0, step: 1,
               max: function () { const sel = document.getElementById('segmentSelect'); return (sel && sel.value) ? getRequiredWinsForSegment(parseInt(sel.value)) : 4; },
               scale: function (mx) { const arr = []; for (let i = 0; i <= mx; i++) arr.push(i + ' 场'); return arr; } },
@@ -6086,37 +6256,88 @@
                 slider.id = cfg.id + 'Slider';
                 slider.className = 'input-range-slider';
                 slider.setAttribute('aria-label', '拖动调整 ' + cfg.id);
-                slider.step = String(cfg.step || 1);
-                slider.min = String(cfg.min);
-                slider.max = String(typeof cfg.max === 'function' ? cfg.max() : cfg.max);
                 const scale = document.createElement('div');
                 scale.className = 'slider-scale';
                 row.appendChild(slider);
                 row.appendChild(scale);
                 input.insertAdjacentElement('afterend', row);
 
+                function logicalMax() { return Math.max(Number(cfg.min) + 1, Number(typeof cfg.max === 'function' ? cfg.max() : cfg.max)); }
+                function breakpoints(mx) { return typeof cfg.nonlinear === 'function' ? cfg.nonlinear(mx) : null; }
                 function renderScale() {
-                    const mx = parseFloat(slider.max);
-                    const labels = cfg.scale ? cfg.scale(mx) : [String(slider.min), String(Math.round((mx + parseFloat(slider.min)) / 2)), String(mx)];
+                    const mx = logicalMax(), bp = breakpoints(mx);
+                    if (bp && typeof cfg.ticks === 'function') {
+                        scale.className = 'slider-scale ticks';
+                        scale.innerHTML = cfg.ticks(mx).map(function (t) {
+                            const pct = Math.max(0, Math.min(100, sliderValueToPos(bp, t[0]) / SLIDER_POS_MAX * 100));
+                            const cls = pct <= 0 ? ' at-start' : (pct >= 100 ? ' at-end' : '');
+                            return '<span class="slider-tick' + cls + '" style="left:' + pct.toFixed(2) + '%">' + t[1] + '</span>';
+                        }).join('');
+                        return;
+                    }
+                    scale.className = 'slider-scale';
+                    const mn = parseFloat(slider.min);
+                    const labels = (typeof cfg.scale === 'function') ? cfg.scale(mx) : [String(Math.round(mn)), String(Math.round((mn + mx) / 2)), String(Math.round(mx))];
                     scale.innerHTML = labels.map(function (t) { return '<span>' + t + '</span>'; }).join('');
                 }
-                function clampToSlider() {
+                function setSliderFromInput() {
                     const v = parseFloat(input.value);
                     if (isNaN(v)) return;
-                    const mn = parseFloat(slider.min), mx = parseFloat(slider.max);
-                    slider.value = String(Math.max(mn, Math.min(mx, v)));
+                    const mx = logicalMax(), bp = breakpoints(mx);
+                    const clamped = Math.max(Number(cfg.min), Math.min(mx, v));
+                    slider.value = bp ? String(sliderValueToPos(bp, clamped)) : String(clamped);
+                    slider.setAttribute('aria-valuetext', String(clamped));
                 }
-                slider.addEventListener('input', function () {
-                    input.value = slider.value;
+                function emitFromValue(v) {
+                    input.value = String(v);
                     // 走原生 input 事件：自动触发输入框上的校验（oninput）和实时计算（监听器）
                     input.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+                slider.addEventListener('input', function () {
+                    const mx = logicalMax(), bp = breakpoints(mx);
+                    if (bp) {
+                        let v = sliderPosToValue(bp, Number(slider.value));
+                        v = Math.max(Number(cfg.min), Math.min(mx, v));
+                        // 吸附时把滑块位置同步回精确的数值位置，避免视觉位置和数字不一致
+                        slider.value = String(sliderValueToPos(bp, v));
+                        slider.setAttribute('aria-valuetext', String(v));
+                        emitFromValue(v);
+                    } else {
+                        emitFromValue(slider.value);
+                    }
                 });
-                input.addEventListener('input', clampToSlider);
-                input.addEventListener('change', clampToSlider);
+                // 非线性滑轨的键盘微调：←/→ 按逻辑步长（星数 1 星、表现分 10 分），Shift 10 倍，PageUp/Down 100 倍，Home/End 到两端
+                slider.addEventListener('keydown', function (ev) {
+                    const mx = logicalMax(), bp = breakpoints(mx);
+                    if (!bp || !cfg.keyStep) return;
+                    let delta = 0, target = null;
+                    const step = cfg.keyStep * (ev.shiftKey ? 10 : 1);
+                    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') delta = -step;
+                    else if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') delta = step;
+                    else if (ev.key === 'PageDown') delta = -step * 10;
+                    else if (ev.key === 'PageUp') delta = step * 10;
+                    else if (ev.key === 'Home') target = Number(cfg.min);
+                    else if (ev.key === 'End') target = mx;
+                    else return;
+                    const curRaw = parseFloat(input.value);
+                    const cur = isNaN(curRaw) ? Number(cfg.min) : Math.max(Number(cfg.min), Math.min(mx, curRaw));
+                    const next = target != null ? target : Math.max(Number(cfg.min), Math.min(mx, cur + delta));
+                    emitFromValue(next);
+                    setSliderFromInput();
+                    ev.preventDefault();
+                });
+                input.addEventListener('input', setSliderFromInput);
+                input.addEventListener('change', setSliderFromInput);
                 input.__autoSlider = slider;
                 slider.__renderScale = renderScale;
+                // 初始 bounds：非线性滑轨内部用 0..1000 位置值
+                {
+                    const mx0 = logicalMax(), bp0 = breakpoints(mx0);
+                    if (bp0) { slider.min = '0'; slider.max = String(SLIDER_POS_MAX); slider.step = '1'; }
+                    else { slider.min = String(cfg.min); slider.max = String(mx0); slider.step = String(cfg.step || 1); }
+                }
                 renderScale();
-                clampToSlider();
+                setSliderFromInput();
             });
         }
 
@@ -6127,12 +6348,20 @@
                 const slider = input && input.__autoSlider;
                 if (!slider) return;
                 const mn = Number(cfg.min);
-                const mx = typeof cfg.max === 'function' ? Number(cfg.max()) : Number(cfg.max);
-                slider.min = String(mn);
-                slider.max = String(Math.max(mn + 1, mx));
+                const mx = Math.max(mn + 1, Number(typeof cfg.max === 'function' ? cfg.max() : cfg.max));
+                const bp = typeof cfg.nonlinear === 'function' ? cfg.nonlinear(mx) : null;
+                if (bp) {
+                    slider.min = '0'; slider.max = String(SLIDER_POS_MAX); slider.step = '1';
+                } else {
+                    slider.min = String(mn); slider.max = String(mx); slider.step = String(cfg.step || 1);
+                }
                 if (typeof slider.__renderScale === 'function') slider.__renderScale();
-                const v = parseFloat(input.value);
-                if (!isNaN(v)) slider.value = String(Math.max(mn, Math.min(parseFloat(slider.max), v)));
+                const raw = parseFloat(input.value);
+                if (!isNaN(raw)) {
+                    const v = Math.max(mn, Math.min(mx, raw));
+                    slider.value = bp ? String(sliderValueToPos(bp, v)) : String(v);
+                    slider.setAttribute('aria-valuetext', String(v));
+                }
             });
         }
 
@@ -11228,8 +11457,8 @@
             // 请将这个地址替换为你自己的版本信息文件地址
             versionUrl: './version.json',
             // 当前版本
-            currentVersion: '6.3-v1',
-            currentVersionName: 'v6.3-v1'
+            currentVersion: '6.4-v1',
+            currentVersionName: 'v6.4-v1'
         };
         
         // 最新版本信息缓存
