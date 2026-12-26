@@ -1,13 +1,27 @@
 {
-  "latestVersion": "5.4-v1",
-  "latestVersionName": "v5.4-v1",
-  "versionCode": 54,
-  "releaseDate": "2026-12-25",
-  "fileSize": "494KB",
+  "latestVersion": "6.0-v1",
+  "latestVersionName": "v6.0-v1",
+  "versionCode": 60,
+  "releaseDate": "2026-12-26",
+  "fileSize": "520KB",
   "forceFullUpdate": false,
   "htmlUrl": "https://king-battle-power-calculation-updates.oss-cn-hangzhou.aliyuncs.com/calculator.html",
-  "downloadUrl": "https://king-battle-power-calculation-updates.oss-cn-hangzhou.aliyuncs.com/wzry_power_calc_v5.4-v1.zip",
+  "downloadUrl": "https://king-battle-power-calculation-updates.oss-cn-hangzhou.aliyuncs.com/wzry_power_calc_v6.0-v1.zip",
   "changelog": [
+    {
+      "version": "6.0-v1",
+      "versionName": "v6.0-v1",
+      "date": "2026-12-26",
+      "type": "大版本",
+      "changes": [
+        "🎨 设计系统与双主题：建立完整设计 token（品牌金色阶、语义色、间距、圆角、阴影、字体阶、动效与布局变量），替换基础组件硬编码颜色；新增暗/亮主题一键切换并持久化，默认暗色，主题色同步系统顶栏，切换时图表自动重绘，单文件内部组件化、零在线资源",
+        "🖥️ 响应式布局重构：宽屏（≥1024px）自动变 1180px 双栏仪表盘，左栏输入、右栏结果且结果区吸顶，标题/赛季/英雄/规划跨全宽；平板与手机保持单列，360-430px 窄屏零回归，触摸与阅读空间更合理",
+        "📊 零依赖 Canvas 数据可视化：新增战力构成环形图（中心显示总战力，基础/巅峰/挑战赛占比与图例）与巅峰系数成长曲线（面积渐变、坐标轴百分比、当前巅峰分红色标记与虚线），高 DPI 适配不模糊，窗口缩放与主题切换自动重绘",
+        "🎚️ 交互体验升级：巅峰分新增滑块+数字框双模式，双向联动、拖动即实时模拟战力；滑块刻度与范围提示清晰，保留实时计算、按钮波纹、键盘焦点可见与折叠渐进披露，历史回填/示例/清空均同步滑块位置",
+        "🔎 数据置信度系统：结果区新增置信度徽章，3000 分以下标注「实测校准·可信度高」，3000 分以上标注「规律外推·仅供参考」，与数据口径标签和「推测」标记形成完整可信度提示，不夸大估算结果",
+        "🧪 测试与回归：118 条自动化断言全过（数据层、系数/上限、2000 组正推反推、继承表、赛季切换），并完成主题、英雄面板搜索、滑块、图表、徽章、折叠、侧边栏历史与备份的真实点击冒烟；版本号统一为 v6.0-v1，同步更新 version.json 与 SW 缓存版本"
+      ]
+    },
     {
       "version": "5.4-v1",
       "versionName": "v5.4-v1",

@@ -13,7 +13,7 @@
     <script>
     // 版本号（放在文件开头供APP读取判断是否需要更新）
     var __APP_VERSION__ = {
-        currentVersion: '5.4-v1'
+        currentVersion: '6.0-v1'
     };
     </script>
     <script>
@@ -27,6 +27,165 @@
     })();
     </script>
     <style>
+        /* ============================================================
+           设计 Token（v6.0 设计系统地基）
+           语义化变量统一驱动色彩/字体/间距/圆角/阴影/动效，
+           默认暗色保留品牌基因，[data-theme=light] 提供完整亮色。
+           ============================================================ */
+        :root {
+            /* —— 品牌色阶（金，主色）—— */
+            --gold-50:  #fff8e1;
+            --gold-100: #ffecb3;
+            --gold-200: #ffe082;
+            --gold-300: #ffd54f;
+            --gold-400: #ffca28;
+            --gold-500: #ffd700;
+            --gold-600: #ffb300;
+            --gold-700: #ff8c00;
+            --gold-800: #fb8c00;
+            --gold-900: #ef6c00;
+
+            /* —— 辅助色阶 —— */
+            --blue-400: #4fc3f7;
+            --blue-500: #00aaff;
+            --blue-600: #0072ff;
+            --green-400: #69f0ae;
+            --green-500: #00ff88;
+            --green-600: #2ed573;
+            --red-400: #ff8a80;
+            --red-500: #ff6b6b;
+            --red-600: #ff4757;
+            --orange-500: #ffa502;
+            --orange-600: #ff9800;
+
+            /* —— 语义色 —— */
+            --color-primary: var(--gold-500);
+            --color-primary-deep: var(--gold-700);
+            --color-info: var(--blue-500);
+            --color-success: var(--green-500);
+            --color-warning: var(--orange-500);
+            --color-danger: var(--red-500);
+
+            /* —— 背景层级（暗色）—— */
+            --bg-base-start: #1a1a2e;
+            --bg-base-mid: #16213e;
+            --bg-base-end: #0f3460;
+            --bg-surface-1: rgba(255, 255, 255, 0.10);
+            --bg-surface-2: rgba(255, 255, 255, 0.15);
+            --bg-surface-3: rgba(255, 255, 255, 0.20);
+            --bg-elevated: #16224a;
+            --bg-solid: #1a1a2e;
+            --bg-overlay: rgba(10, 14, 30, 0.62);
+            --bg-code: rgba(0, 0, 0, 0.25);
+
+            /* —— 文字层级（暗色）—— */
+            --text-primary: #ffffff;
+            --text-secondary: #c8d0e0;
+            --text-tertiary: #9aa7bd;
+            --text-muted: #7f8aa0;
+            --text-inverse: #1a1a2e;
+            --text-link: var(--gold-300);
+
+            /* —— 边框 —— */
+            --border-subtle: rgba(255, 255, 255, 0.10);
+            --border-strong: rgba(255, 255, 255, 0.22);
+            --border-primary: rgba(255, 215, 0, 0.45);
+
+            /* —— 间距（4px 基准）—— */
+            --space-1: 4px;
+            --space-2: 8px;
+            --space-3: 12px;
+            --space-4: 16px;
+            --space-5: 20px;
+            --space-6: 24px;
+            --space-8: 32px;
+            --space-10: 40px;
+            --space-12: 48px;
+
+            /* —— 圆角 —— */
+            --radius-sm: 8px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --radius-xl: 20px;
+            --radius-pill: 999px;
+
+            /* —— 阴影 —— */
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.20);
+            --shadow-md: 0 8px 32px rgba(0, 0, 0, 0.30);
+            --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.42);
+            --shadow-glow: 0 0 12px rgba(255, 215, 0, 0.45);
+            --shadow-primary: 0 5px 20px rgba(255, 215, 0, 0.35);
+
+            /* —— 字体阶 —— */
+            --font-sans: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Tahoma, Geneva, Verdana, sans-serif;
+            --fs-xs: 12px;
+            --fs-sm: 13px;
+            --fs-base: 15px;
+            --fs-md: 16px;
+            --fs-lg: 18px;
+            --fs-xl: 22px;
+            --fs-2xl: 28px;
+            --fs-3xl: 34px;
+            --lh-tight: 1.25;
+            --lh-normal: 1.5;
+            --fw-medium: 500;
+            --fw-semibold: 600;
+            --fw-bold: 700;
+
+            /* —— 动效 —— */
+            --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+            --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+            --dur-fast: 0.15s;
+            --dur-base: 0.3s;
+            --dur-slow: 0.5s;
+
+            /* —— 布局尺寸 —— */
+            --container-narrow: 600px;
+            --container-wide: 1180px;
+            --sidebar-width: 340px;
+            --z-modal: 1000;
+            --z-sidebar: 900;
+            --z-fab: 800;
+        }
+
+        /* —— 亮色主题：浅色背景 + 深色文字，品牌金加深保证对比度 —— */
+        [data-theme="light"] {
+            --color-primary: #d99a00;
+            --color-primary-deep: #b87d00;
+            --color-info: #0284c7;
+            --color-success: #0f9d58;
+            --color-warning: #e08600;
+            --color-danger: #e53935;
+
+            --bg-base-start: #eef2f9;
+            --bg-base-mid: #e3eaf5;
+            --bg-base-end: #d6e2f2;
+            --bg-surface-1: rgba(255, 255, 255, 0.72);
+            --bg-surface-2: rgba(255, 255, 255, 0.92);
+            --bg-surface-3: #ffffff;
+            --bg-elevated: #ffffff;
+            --bg-solid: #ffffff;
+            --bg-overlay: rgba(30, 41, 59, 0.38);
+            --bg-code: rgba(15, 23, 42, 0.05);
+
+            --text-primary: #16203a;
+            --text-secondary: #33415c;
+            --text-tertiary: #5a6b85;
+            --text-muted: #7c8aa3;
+            --text-inverse: #ffffff;
+            --text-link: #b8860b;
+
+            --border-subtle: rgba(15, 23, 42, 0.10);
+            --border-strong: rgba(15, 23, 42, 0.22);
+            --border-primary: rgba(217, 154, 0, 0.5);
+
+            --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.10);
+            --shadow-md: 0 8px 28px rgba(15, 23, 42, 0.14);
+            --shadow-lg: 0 16px 44px rgba(15, 23, 42, 0.20);
+            --shadow-glow: 0 0 12px rgba(217, 154, 0, 0.35);
+            --shadow-primary: 0 5px 20px rgba(217, 154, 0, 0.28);
+        }
+
         * {
             margin: 0;
             padding: 0;
@@ -57,56 +216,62 @@
         }
         
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            font-family: var(--font-sans);
+            background: linear-gradient(135deg, var(--bg-base-start) 0%, var(--bg-base-mid) 50%, var(--bg-base-end) 100%);
             min-height: 100vh;
-            padding: 20px;
+            padding: var(--space-5);
+            color: var(--text-primary);
+            transition: background var(--dur-base) var(--ease-standard), color var(--dur-base) var(--ease-standard);
         }
         
         .container {
-            max-width: 600px;
+            max-width: var(--container-narrow);
             margin: 0 auto;
-            background: rgba(255, 255, 255, 0.1);
+            background: var(--bg-surface-1);
             backdrop-filter: blur(10px);
-            border-radius: 20px;
-            padding: 30px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: var(--radius-xl);
+            padding: var(--space-8);
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-subtle);
         }
-        
+
         h1 {
             text-align: center;
-            color: #ffd700;
-            margin-bottom: 30px;
-            font-size: 28px;
+            color: var(--color-primary);
+            margin-bottom: var(--space-8);
+            font-size: var(--fs-2xl);
+            line-height: var(--lh-tight);
             text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
         }
-        
+
         .input-group {
-            margin-bottom: 20px;
+            margin-bottom: var(--space-5);
         }
-        
+
         label {
             display: block;
-            color: #fff;
-            margin-bottom: 8px;
-            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: var(--space-2);
+            font-weight: var(--fw-medium);
         }
         
         input[type="number"] {
             width: 100%;
-            padding: 12px;
-            border: none;
-            border-radius: 10px;
-            background: rgba(255, 255, 255, 0.15);
-            color: #fff;
-            font-size: 16px;
+            padding: var(--space-3);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            background: var(--bg-surface-2);
+            color: var(--text-primary);
+            font-size: var(--fs-md);
             outline: none;
-            transition: all 0.3s ease;
+            transition: all var(--dur-base) var(--ease-standard);
         }
-        
+
         input[type="number"]:focus {
-            background: rgba(255, 255, 255, 0.2);
-            box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+            background: var(--bg-surface-3);
+            border-color: var(--border-primary);
+            box-shadow: var(--shadow-glow);
         }
         
         input[type="number"]::-webkit-inner-spin-button,
@@ -117,25 +282,26 @@
         
         select {
             width: 100%;
-            padding: 12px;
-            border: none;
-            border-radius: 10px;
-            background: rgba(255, 255, 255, 0.15);
-            color: #fff;
-            font-size: 16px;
+            padding: var(--space-3);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            background: var(--bg-surface-2);
+            color: var(--text-primary);
+            font-size: var(--fs-md);
             outline: none;
-            transition: all 0.3s ease;
+            transition: all var(--dur-base) var(--ease-standard);
             cursor: pointer;
         }
-        
+
         select:focus {
-            background: rgba(255, 255, 255, 0.2);
-            box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+            background: var(--bg-surface-3);
+            border-color: var(--border-primary);
+            box-shadow: var(--shadow-glow);
         }
-        
+
         select option {
-            background: #1a1a2e;
-            color: #fff;
+            background: var(--bg-solid);
+            color: var(--text-primary);
         }
         
         .checkbox-row {
@@ -148,7 +314,7 @@
             width: 20px;
             height: 20px;
             cursor: pointer;
-            accent-color: #ffd700;
+            accent-color: var(--color-primary);
         }
 
         .checkbox-row label {
@@ -163,26 +329,26 @@
         .calculate-btn {
             width: 100%;
             padding: 15px;
-            background: linear-gradient(45deg, #ffd700, #ff8c00);
+            background: linear-gradient(45deg, var(--color-primary), var(--color-primary-deep));
             border: none;
-            border-radius: 10px;
-            color: #1a1a2e;
-            font-size: 18px;
-            font-weight: bold;
+            border-radius: var(--radius-md);
+            color: var(--text-inverse);
+            font-size: var(--fs-lg);
+            font-weight: var(--fw-bold);
             cursor: pointer;
-            transition: all 0.3s ease;
-            margin-top: 10px;
+            transition: all var(--dur-base) var(--ease-standard);
+            margin-top: var(--space-3);
         }
-        
+
         .calculate-btn:hover {
             filter: brightness(1.05);
-            box-shadow: 0 5px 20px rgba(255, 215, 0, 0.4);
+            box-shadow: var(--shadow-primary);
         }
-        
+
         .calculate-btn:active {
             transform: none;
             filter: brightness(0.95);
-            box-shadow: 0 2px 10px rgba(255, 215, 0, 0.3);
+            box-shadow: var(--shadow-sm);
         }
 
         .share-btn {
@@ -246,6 +412,29 @@
             line-height: 1.5;
             color: rgba(255, 255, 255, 0.55);
             text-align: center;
+        }
+
+        /* 数据置信度徽章：实测校准 / 规律外推 */
+        .confidence-badge {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 5px 12px;
+            border-radius: var(--radius-pill);
+            margin: 0 0 12px;
+        }
+        .confidence-badge.show { display: inline-flex; }
+        .confidence-badge.high {
+            background: rgba(0, 255, 136, 0.12);
+            color: var(--color-success);
+            border: 1px solid rgba(0, 255, 136, 0.32);
+        }
+        .confidence-badge.estimate {
+            background: rgba(255, 165, 2, 0.12);
+            color: var(--color-warning);
+            border: 1px solid rgba(255, 165, 2, 0.32);
         }
         
         .result-item {
@@ -1183,6 +1372,29 @@
             background: #ff9800;
             animation: pulse 1.5s ease-in-out infinite;
         }
+
+        .theme-toggle {
+            position: fixed;
+            top: 44px;
+            left: 10px;
+            width: 38px;
+            height: 38px;
+            border-radius: var(--radius-pill);
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-surface-2);
+            color: var(--text-primary);
+            font-size: 17px;
+            cursor: pointer;
+            z-index: 9998;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform var(--dur-base) var(--ease-standard), background var(--dur-base) var(--ease-standard);
+        }
+        .theme-toggle:hover { transform: scale(1.08); box-shadow: var(--shadow-sm); }
+        .theme-toggle:active { transform: scale(0.94); }
         
         @keyframes pulse {
             0%, 100% { opacity: 1; }
@@ -2540,12 +2752,119 @@
             outline: 2px solid #ffd700;
             outline-offset: 2px;
         }
+        /* ============================================================
+           数据可视化：图表区块（零依赖 Canvas，高 DPI 自适应）
+           ============================================================ */
+        .chart-block {
+            margin-top: var(--space-4);
+            padding: var(--space-4);
+            background: var(--bg-surface-1);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+        }
+        .chart-block-title {
+            font-size: var(--fs-sm);
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: var(--space-2);
+        }
+        .chart-block-sub {
+            font-weight: 400;
+            color: var(--text-tertiary);
+            font-size: var(--fs-xs);
+        }
+        .chart-canvas {
+            width: 100%;
+            display: block;
+        }
+
+        /* 滑块（range）双模式输入：拖动与数字框双向联动 */
+        .slider-row { margin-top: var(--space-3); }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: var(--radius-pill);
+            background: var(--bg-surface-3);
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--color-primary);
+            border: 2px solid var(--bg-solid);
+            box-shadow: var(--shadow-md);
+            cursor: pointer;
+            transition: transform var(--dur-fast) var(--ease-standard);
+        }
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--color-primary);
+            border: 2px solid var(--bg-solid);
+            box-shadow: var(--shadow-md);
+            cursor: pointer;
+        }
+        .slider-scale {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 6px;
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
                 animation-duration: 0.01ms !important;
                 transition-duration: 0.01ms !important;
                 scroll-behavior: auto !important;
             }
+        }
+
+        /* ============================================================
+           响应式布局：宽屏（≥1024px）双栏仪表盘，移动端保持单列零改动
+           左栏=输入表单，右栏=结果/折叠区，标题/赛季/英雄/规划跨全宽
+           ============================================================ */
+        @media (min-width: 1024px) {
+            .container {
+                max-width: var(--container-wide);
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                column-gap: var(--space-8);
+                row-gap: var(--space-4);
+                align-items: start;
+            }
+            .container > h1,
+            .container > .season-switch,
+            .container > .hero-selector,
+            .container > .planning-section {
+                grid-column: 1 / -1;
+            }
+            .container > .input-group,
+            .container > #peakRelatedUI,
+            .container > .live-hint,
+            .container > .calc-quick-actions {
+                grid-column: 1;
+            }
+            .container > #resultBox,
+            .container > .calculate-btn,
+            .container > .share-btn,
+            .container > .collapse-section {
+                grid-column: 2;
+            }
+            /* 结果区吸顶，长表单滚动时结果始终可见 */
+            .container > #resultBox {
+                position: sticky;
+                top: var(--space-4);
+            }
+            .container > h1 { margin-bottom: var(--space-4); }
         }
     </style>
 </head>
@@ -2564,6 +2883,9 @@
         <span class="status-dot"></span>
         <span id="networkText">检测中...</span>
     </div>
+
+    <!-- 主题切换按钮 -->
+    <button id="themeToggle" class="theme-toggle" title="切换深色/浅色主题" onclick="toggleTheme()">🌙</button>
     
     <!-- 更新提示徽章 -->
     <div id="updateBadge" class="update-badge" style="display: none;" onclick="showUpdateModal()">
@@ -2854,7 +3176,7 @@
     </div>
     
     <div class="container">
-        <h1>⚔️ 王者荣耀<span id="seasonTitleLabel">S45</span>战力计算器 <span id="versionDisplay" style="font-size: 14px; color: #ffd700; opacity: 0.8; margin-left: 8px; display: inline-block; white-space: nowrap;">v5.4-v1</span></h1>
+        <h1>⚔️ 王者荣耀<span id="seasonTitleLabel">S45</span>战力计算器 <span id="versionDisplay" style="font-size: 14px; color: #ffd700; opacity: 0.8; margin-left: 8px; display: inline-block; white-space: nowrap;">v6.0-v1</span></h1>
 
         <!-- 赛季数据切换 -->
         <div class="season-switch" id="seasonSwitch">
@@ -2961,9 +3283,14 @@
         <div id="peakRelatedUI" style="display: none;">
             <div class="input-group">
                 <label for="peakScore">当前巅峰赛分数</label>
-                <input type="number" id="peakScore" placeholder="例如：1200" oninput="updateSegmentOptions(); validatePeakScore()">
+                <input type="number" id="peakScore" placeholder="例如：1200" oninput="onPeakScoreInput(); updateSegmentOptions(); validatePeakScore()">
                 <div class="error-tip" id="peakScoreError">请输入有效的巅峰分数（0-3600）</div>
                 <div class="success-tip" id="peakScoreSuccess">✓ 输入有效</div>
+                <div class="slider-row">
+                    <input type="range" id="peakScoreSlider" min="1200" max="3600" step="1" value="1200"
+                        oninput="onPeakSliderInput(this.value)" aria-label="拖动调整巅峰分数">
+                    <div class="slider-scale"><span>1200</span><span>2400</span><span>3600</span></div>
+                </div>
             </div>
 
             <div class="input-group">
@@ -3019,6 +3346,7 @@
         <div class="result-box" id="resultBox" style="display: none;" aria-live="polite">
             <div class="result-title">计算结果</div>
             <div class="data-source-tag" id="dataSourceTag"></div>
+            <div class="confidence-badge" id="confidenceBadge" role="status"></div>
             <div id="challengeWarning" class="warning-tip" style="display:none;margin-bottom:12px;padding:10px 12px;background:rgba(255,165,0,0.15);border-left:3px solid #ffa500;border-radius:4px;font-size:13px;color:#ffd700;"></div>
 
             <div class="power-hero">
@@ -3043,6 +3371,18 @@
                     <span><i class="dot peak"></i>巅峰加成 <b id="legendPeak">-</b></span>
                     <span id="legendChallengeWrap" style="display:none;"><i class="dot challenge"></i>挑战赛 <b id="legendChallenge">-</b></span>
                 </div>
+            </div>
+
+            <!-- 战力构成环形图（零依赖 Canvas，随主题自适应） -->
+            <div class="chart-block">
+                <div class="chart-block-title">战力构成占比</div>
+                <canvas id="donutChart" class="chart-canvas"></canvas>
+            </div>
+
+            <!-- 巅峰系数曲线：标注当前巅峰分位置 -->
+            <div class="chart-block">
+                <div class="chart-block-title">巅峰系数成长曲线 <span class="chart-block-sub" id="peakChartMarker"></span></div>
+                <canvas id="peakLineChart" class="chart-canvas"></canvas>
             </div>
 
             <details class="result-details">
@@ -4234,6 +4574,24 @@
         }
         
         // 验证巅峰分数
+        // 巅峰分数字框与滑块双向联动
+        function syncPeakSlider(value) {
+            const slider = document.getElementById('peakScoreSlider');
+            if (!slider) return;
+            const v = parseInt(value);
+            slider.value = isNaN(v) ? 1200 : Math.max(1200, Math.min(3600, v));
+        }
+        function onPeakScoreInput() {
+            syncPeakSlider(document.getElementById('peakScore').value);
+        }
+        function onPeakSliderInput(val) {
+            const input = document.getElementById('peakScore');
+            input.value = val;
+            updateSegmentOptions();
+            validatePeakScore();
+            scheduleLiveCalc();
+        }
+
         function validatePeakScore() {
             const input = document.getElementById('peakScore');
             const errorTip = document.getElementById('peakScoreError');
@@ -4791,6 +5149,160 @@
             document.body.classList.remove('has-live-dock');
         }
 
+        // ============================================================
+        // 零依赖 Canvas 图表引擎：高 DPI 适配、随主题取色、响应式重绘
+        // ============================================================
+        const WzryCharts = (function () {
+            function cssVar(name, fallback) {
+                const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+                return v || fallback;
+            }
+            function setup(canvas, heightCss) {
+                const dpr = window.devicePixelRatio || 1;
+                const w = canvas.clientWidth || 300;
+                const h = heightCss || 200;
+                canvas.width = Math.round(w * dpr);
+                canvas.height = Math.round(h * dpr);
+                canvas.style.height = h + 'px';
+                const ctx = canvas.getContext('2d');
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                return { ctx: ctx, w: w, h: h };
+            }
+            function drawText(ctx, text, x, y, color, size, weight, align) {
+                ctx.fillStyle = color;
+                ctx.font = (weight || '400') + ' ' + size + 'px ' + cssVar('--font-sans', 'sans-serif');
+                ctx.textAlign = align || 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, x, y);
+            }
+            // 环形图：segments=[{label,value,color}]
+            function donut(canvas, segments, centerText, centerSub) {
+                const s = setup(canvas, 200);
+                const ctx = s.ctx, w = s.w, h = s.h;
+                ctx.clearRect(0, 0, w, h);
+                const cx = h / 2 + 6;
+                const cy = h / 2;
+                const radius = Math.min(h, w) / 2 - 12;
+                const inner = radius * 0.62;
+                const total = segments.reduce(function (a, b) { return a + b.value; }, 0);
+                let start = -Math.PI / 2;
+                if (total <= 0) {
+                    ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                    ctx.fillStyle = cssVar('--bg-surface-3', 'rgba(255,255,255,0.2)'); ctx.fill();
+                } else {
+                    segments.forEach(function (seg) {
+                        if (seg.value <= 0) return;
+                        const angle = seg.value / total * Math.PI * 2;
+                        ctx.beginPath();
+                        ctx.moveTo(cx, cy);
+                        ctx.arc(cx, cy, radius, start, start + angle);
+                        ctx.closePath();
+                        ctx.fillStyle = seg.color;
+                        ctx.fill();
+                        start += angle;
+                    });
+                }
+                ctx.beginPath(); ctx.arc(cx, cy, inner, 0, Math.PI * 2);
+                ctx.fillStyle = cssVar('--bg-elevated', '#16224a'); ctx.fill();
+                drawText(ctx, centerText, cx, cy - 8, cssVar('--text-primary', '#fff'), 20, '700');
+                drawText(ctx, centerSub, cx, cy + 14, cssVar('--text-tertiary', '#9aa7bd'), 11);
+                const lx = cx + radius + 22;
+                const ly = cy - (segments.length - 1) * 13;
+                segments.forEach(function (seg, i) {
+                    const yy = ly + i * 26;
+                    ctx.fillStyle = seg.color;
+                    ctx.beginPath(); ctx.arc(lx, yy, 5, 0, Math.PI * 2); ctx.fill();
+                    drawText(ctx, seg.label, lx + 11, yy, cssVar('--text-secondary', '#c8d0e0'), 12, '400', 'left');
+                    const pct = total > 0 ? (seg.value / total * 100).toFixed(1) + '%' : '0%';
+                    drawText(ctx, pct, lx + 11, yy + 14, cssVar('--text-tertiary', '#9aa7bd'), 10, '400', 'left');
+                });
+            }
+            // 折线图：points=[{x,y(小数系数)}]，markerX=当前巅峰分
+            function line(canvas, points, markerX) {
+                const s = setup(canvas, 210);
+                const ctx = s.ctx, w = s.w, h = s.h;
+                ctx.clearRect(0, 0, w, h);
+                const pad = { l: 40, r: 14, t: 16, b: 28 };
+                const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+                const minX = points[0].x, maxX = points[points.length - 1].x;
+                const minY = points[0].y, maxY = points[points.length - 1].y;
+                function X(v) { return pad.l + (v - minX) / (maxX - minX) * pw; }
+                function Y(v) { return pad.t + ph - (v - minY) / (maxY - minY) * ph; }
+                const gridColor = cssVar('--border-subtle', 'rgba(255,255,255,0.12)');
+                const textColor = cssVar('--text-tertiary', '#9aa7bd');
+                ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
+                for (let g = 0; g <= 4; g++) {
+                    const gy = pad.t + ph * g / 4;
+                    ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(w - pad.r, gy); ctx.stroke();
+                    const val = maxY - (maxY - minY) * g / 4;
+                    drawText(ctx, (val * 100).toFixed(0) + '%', pad.l - 6, gy, textColor, 10, '400', 'right');
+                }
+                [0, Math.floor(points.length / 2), points.length - 1].forEach(function (idx) {
+                    drawText(ctx, String(points[idx].x), X(points[idx].x), h - pad.b + 14, textColor, 10);
+                });
+                ctx.beginPath();
+                points.forEach(function (p, i) {
+                    if (i === 0) ctx.moveTo(X(p.x), Y(p.y)); else ctx.lineTo(X(p.x), Y(p.y));
+                });
+                ctx.lineTo(X(maxX), pad.t + ph); ctx.lineTo(X(minX), pad.t + ph); ctx.closePath();
+                const gold = cssVar('--color-primary', '#ffd700');
+                const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + ph);
+                grad.addColorStop(0, gold + '55');
+                grad.addColorStop(1, gold + '05');
+                ctx.fillStyle = grad; ctx.fill();
+                ctx.beginPath();
+                points.forEach(function (p, i) {
+                    if (i === 0) ctx.moveTo(X(p.x), Y(p.y)); else ctx.lineTo(X(p.x), Y(p.y));
+                });
+                ctx.strokeStyle = gold; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+                if (markerX != null && markerX >= minX && markerX <= maxX) {
+                    let myv = points[0].y;
+                    for (let k = 0; k < points.length - 1; k++) {
+                        if (points[k].x <= markerX && points[k + 1].x >= markerX) {
+                            const r = (markerX - points[k].x) / (points[k + 1].x - points[k].x);
+                            myv = points[k].y + (points[k + 1].y - points[k].y) * r;
+                            break;
+                        }
+                    }
+                    const mx = X(markerX), my = Y(myv);
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath(); ctx.moveTo(mx, pad.t); ctx.lineTo(mx, pad.t + ph);
+                    ctx.strokeStyle = cssVar('--text-muted', 'rgba(255,255,255,0.4)'); ctx.lineWidth = 1; ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.beginPath(); ctx.arc(mx, my, 5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#fff'; ctx.fill();
+                    ctx.beginPath(); ctx.arc(mx, my, 5, 0, Math.PI * 2);
+                    ctx.strokeStyle = cssVar('--color-danger', '#ff6b6b'); ctx.lineWidth = 2.5; ctx.stroke();
+                }
+            }
+            return { donut: donut, line: line, cssVar: cssVar };
+        })();
+
+        function renderPeakChart(markerScore) {
+            const canvas = document.getElementById('peakLineChart');
+            if (!canvas) return;
+            const table = getActiveSeason().coefficientTable;
+            const points = table.map(function (p) { return { x: p.score, y: p.coef }; });
+            WzryCharts.line(canvas, points, markerScore);
+            const markerEl = document.getElementById('peakChartMarker');
+            if (markerEl) {
+                markerEl.textContent = (markerScore != null) ? '· 当前 ' + markerScore + ' 分' : '';
+            }
+        }
+
+        // 数据置信度徽章：isEstimate=true 表示 3000 分以上规律外推
+        function updateConfidenceBadge(isEstimate) {
+            const el = document.getElementById('confidenceBadge');
+            if (!el) return;
+            if (isEstimate) {
+                el.className = 'confidence-badge show estimate';
+                el.textContent = '⚠ 规律外推值：3000 分以上系数按规律推测，仅供参考';
+            } else {
+                el.className = 'confidence-badge show high';
+                el.textContent = '✓ 实测校准：基于官方规则与实测数据，可信度高';
+            }
+        }
+
         function updatePowerDashboard(params) {
             const basePart = params.basePart || 0;
             const peakPart = params.peakPart || 0;
@@ -4824,6 +5336,15 @@
             refreshDockHero();
             if (dock) dock.style.display = 'flex';
             document.body.classList.add('has-live-dock');
+            // 渲染战力构成环形图
+            const donutCanvas = document.getElementById('donutChart');
+            if (donutCanvas) {
+                WzryCharts.donut(donutCanvas, [
+                    { label: '基础表现', value: basePart, color: WzryCharts.cssVar('--color-primary', '#ffd700') },
+                    { label: '巅峰加成', value: peakPart, color: WzryCharts.cssVar('--color-info', '#00aaff') },
+                    { label: '挑战赛', value: challengePart, color: WzryCharts.cssVar('--color-danger', '#ff6b6b') }
+                ], Math.round(sum).toLocaleString(), '总战力');
+            }
         }
 
         function getLiveValidationMessage() {
@@ -4914,6 +5435,7 @@
             togglePeakUI();
             const peak = document.getElementById('peakScore');
             peak.value = '2500';
+            syncPeakSlider('2500');
             updateSegmentOptions();
             validatePeakScore();
             const seg = document.getElementById('segmentSelect');
@@ -5039,7 +5561,9 @@
                     challengePart: 0,
                     note: '未开启巅峰赛'
                 });
-                
+                renderPeakChart(null);
+                updateConfidenceBadge(false);
+
                 // 更新战力构成拆解（未开启巅峰赛）
                 document.getElementById('breakdownBase').textContent = totalPower.toLocaleString();
                 document.getElementById('breakdownPeak').textContent = '+0';
@@ -5235,7 +5759,9 @@
                 challengePart: breakdownChallenge,
                 note: '净胜场 ' + segmentWins + '/' + requiredWins + ' 场'
             });
-            
+            renderPeakChart(finalEffectiveScore);
+            updateConfidenceBadge(finalEffectiveScore > 3000);
+
             document.getElementById('requiredWins').textContent = requiredWins + '场';
             document.getElementById('remainingWins').textContent = remainingWins + '场';
 
@@ -7470,9 +7996,36 @@
             }
         }
         
+        // —— 主题切换：持久化到 localStorage，同步按钮图标与 PWA theme-color ——
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            const btn = document.getElementById('themeToggle');
+            if (btn) btn.textContent = theme === 'light' ? '☀️' : '🌙';
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', theme === 'light' ? '#e3eaf5' : '#16224a');
+        }
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+            try { localStorage.setItem('wzry_theme', current); } catch (e) {}
+            applyTheme(current);
+            // 主题切换后重绘图表，确保 Canvas 取色跟随新主题
+            setTimeout(function () {
+                const box = document.getElementById('resultBox');
+                if (box && box.style.display !== 'none' && typeof runLiveCalc === 'function') runLiveCalc();
+            }, 60);
+            playClickSound('click');
+        }
+        function initTheme() {
+            let saved = null;
+            try { saved = localStorage.getItem('wzry_theme'); } catch (e) {}
+            applyTheme(saved === 'light' ? 'light' : 'dark');
+        }
+
         // 页面加载时初始化
         document.addEventListener('DOMContentLoaded', function() {
             try {
+                // 先恢复主题（避免亮色用户看到暗色闪烁）
+                initTheme();
                 // 先渲染历史记录（确保即使其他功能出错，历史记录也能显示）
                 renderCalcRecords();
                 renderPlanRecords();
@@ -7491,6 +8044,18 @@
 
                 // 初始化实时计算（输入变化自动出结果，保存按钮显式落库）
                 initLiveCalculator();
+
+                // 窗口尺寸变化时重绘图表（防抖），避免 canvas 拉伸模糊
+                let resizeTimer = null;
+                window.addEventListener('resize', function () {
+                    if (resizeTimer) clearTimeout(resizeTimer);
+                    resizeTimer = setTimeout(function () {
+                        const box = document.getElementById('resultBox');
+                        if (box && box.style.display !== 'none' && typeof runLiveCalc === 'function') {
+                            runLiveCalc();
+                        }
+                    }, 180);
+                });
 
                 // 检查本地存储占用，接近上限时预警并提示备份
                 try { checkStorageWarning(); } catch (e) { console.error('存储检查失败:', e); }
@@ -8812,6 +9377,7 @@
                 clearFieldValidationTips(['peakScore', 'segmentWins', 'challengeStartScore', 'challengeWins']);
             }
             validateBaseScore();
+            syncPeakSlider(peakScoreInput.value);
             if (record.peakEnabled) validatePeakScore();
             const challengeWarningEl = document.getElementById('challengeWarning');
             if (challengeWarningEl) challengeWarningEl.style.display = 'none';
@@ -9036,8 +9602,8 @@
             // 请将这个地址替换为你自己的版本信息文件地址
             versionUrl: './version.json',
             // 当前版本
-            currentVersion: '5.4-v1',
-            currentVersionName: 'v5.4-v1'
+            currentVersion: '6.0-v1',
+            currentVersionName: 'v6.0-v1'
         };
         
         // 最新版本信息缓存
