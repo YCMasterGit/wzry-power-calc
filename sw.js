@@ -3,7 +3,7 @@
  * 策略：页面导航 network-first（保证热更新及时），静态资源 cache-first（离线可用）
  * 在线部署（GitHub Pages / OSS）生效；file:// 下页面不会注册本文件，无需处理。
  */
-const SW_CACHE_VERSION = 'wzry-pwa-v6.2-v1';
+const SW_CACHE_VERSION = 'wzry-pwa-v6.3-v1';
 const NAV_CACHE_KEY = './index.html';
 const PRECACHE_URLS = [
     './index.html',

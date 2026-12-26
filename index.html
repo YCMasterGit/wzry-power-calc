@@ -13,7 +13,7 @@
     <script>
     // 版本号（放在文件开头供APP读取判断是否需要更新）
     var __APP_VERSION__ = {
-        currentVersion: '6.2-v1'
+        currentVersion: '6.3-v1'
     };
     </script>
     <script>
@@ -2777,6 +2777,22 @@
             width: 100%;
             display: block;
         }
+        /* 巅峰系数曲线：整百对比锚点筹码 + 可拖动探针信息 */
+        .peak-chart-meta { margin-top: 8px; }
+        .peak-chart-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+        .peak-chip-anchor {
+            display: inline-flex; align-items: center;
+            padding: 3px 9px; border-radius: var(--radius-pill);
+            border: 1px solid rgba(255, 215, 0, 0.55);
+            background: rgba(255, 215, 0, 0.12);
+            color: var(--color-primary, #ffd700); font-size: 11px; font-weight: 600; white-space: nowrap;
+        }
+        .peak-chart-probe { font-size: 12px; color: var(--text-tertiary); line-height: 1.5; }
+        .peak-chart-probe.active { color: var(--text-primary); }
+        .peak-chart-probe b { color: var(--color-info, #00aaff); }
+        .peak-probe-delta { font-size: 11px; color: var(--text-tertiary); margin-left: 4px; }
+        .peak-probe-delta.up { color: #51cf66; }
+        .peak-probe-delta.down { color: #ff6b6b; }
 
         /* 滑块（range）双模式输入：拖动与数字框双向联动 */
         .slider-row { margin-top: var(--space-3); }
@@ -2819,6 +2835,10 @@
             font-size: 10px;
             color: var(--text-muted);
         }
+        /* 自动挂载到各数值输入框下方的滑块（表现分/星数/净胜场/挑战赛/规划/继承） */
+        .slider-row.slider-auto { margin-top: 8px; }
+        .slider-row.slider-auto .slider-scale { gap: 6px; }
+        .slider-row.slider-auto .slider-scale span { white-space: nowrap; }
 
         /* ============================================================
            英雄上榜分数线模块（四区最低上榜线）
@@ -3449,7 +3469,7 @@
     </div>
     
     <div class="container">
-        <h1>⚔️ 王者荣耀<span id="seasonTitleLabel">S45</span>战力计算器 <span id="versionDisplay" style="font-size: 14px; color: #ffd700; opacity: 0.8; margin-left: 8px; display: inline-block; white-space: nowrap;">v6.2-v1</span></h1>
+        <h1>⚔️ 王者荣耀<span id="seasonTitleLabel">S45</span>战力计算器 <span id="versionDisplay" style="font-size: 14px; color: #ffd700; opacity: 0.8; margin-left: 8px; display: inline-block; white-space: nowrap;">v6.3-v1</span></h1>
 
         <!-- 赛季数据切换 -->
         <div class="season-switch" id="seasonSwitch">
@@ -3665,10 +3685,14 @@
                 <canvas id="donutChart" class="chart-canvas"></canvas>
             </div>
 
-            <!-- 巅峰系数曲线：标注当前巅峰分位置 -->
+            <!-- 巅峰系数曲线：当前分标记 + 两侧整百锚点 + 可点击/拖动的探针点 -->
             <div class="chart-block">
                 <div class="chart-block-title">巅峰系数成长曲线 <span class="chart-block-sub" id="peakChartMarker"></span></div>
-                <canvas id="peakLineChart" class="chart-canvas"></canvas>
+                <canvas id="peakLineChart" class="chart-canvas" tabindex="0" aria-label="巅峰系数成长曲线，可点击或拖动曲线放置探针"></canvas>
+                <div class="peak-chart-meta">
+                    <div class="peak-chart-chips" id="peakChartAnchors"></div>
+                    <div class="peak-chart-probe" id="peakProbeInfo">👆 点击或拖动曲线：放置可移动探针，查看任意分数对应的巅峰系数</div>
+                </div>
             </div>
 
             <details class="result-details">
@@ -5079,6 +5103,8 @@
                 input.value = maxWins;
                 validateSegmentWins();
             }
+            // 分段切换后，净胜场滑块的上限跟着变（2/3/4 场）
+            if (typeof refreshInputSliders === 'function') refreshInputSliders();
         }
 
         function validateSegmentWins() {
@@ -5608,20 +5634,83 @@
                     });
                 }
             }
-            // 折线图：points=[{x,y(小数系数)}]，markerX=当前巅峰分
-            function line(canvas, points, markerX) {
-                canvas.__chartRedraw = function () { line(canvas, points, markerX); };
-                const s = setup(canvas, 210);
+            // 拖拽探针交互：点击/拖动曲线 → 按横坐标换算成整数巅峰分，回调 onProbe(score)
+            function attachProbeHandlers(canvas) {
+                if (canvas.__probeBound) return;
+                canvas.__probeBound = true;
+                try { canvas.style.touchAction = 'pan-y'; } catch (e) {}   // 竖向滚动照常，横向拖动交给探针
+                let dragging = false;
+                function scoreFromEvent(ev) {
+                    const plot = canvas.__plot;
+                    if (!plot) return null;
+                    const rect = canvas.getBoundingClientRect();
+                    if (!rect.width) return null;
+                    const localX = (ev.clientX - rect.left) * (plot.w / rect.width);
+                    let r = (localX - plot.pad.l) / plot.pw;
+                    r = Math.max(0, Math.min(1, r));
+                    const score = Math.round(plot.minX + r * (plot.maxX - plot.minX));
+                    return Math.max(plot.minX, Math.min(plot.maxX, score));
+                }
+                function emit(score) {
+                    if (score == null) return;
+                    if (typeof canvas.__probeCb === 'function') canvas.__probeCb(score);
+                }
+                canvas.addEventListener('pointerdown', function (ev) {
+                    if (ev.button != null && ev.button !== 0) return;
+                    dragging = true;
+                    try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+                    emit(scoreFromEvent(ev));
+                    ev.preventDefault();
+                });
+                canvas.addEventListener('pointermove', function (ev) {
+                    if (!dragging) return;
+                    emit(scoreFromEvent(ev));
+                    ev.preventDefault();
+                });
+                function endDrag(ev) {
+                    if (!dragging) return;
+                    dragging = false;
+                    try { canvas.releasePointerCapture(ev.pointerId); } catch (e) {}
+                }
+                canvas.addEventListener('pointerup', endDrag);
+                canvas.addEventListener('pointercancel', endDrag);
+                // 键盘也能微调探针：← → 1 分，Shift + ← → 50 分
+                canvas.addEventListener('keydown', function (ev) {
+                    if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+                    const plot = canvas.__plot;
+                    if (!plot) return;
+                    const step = ev.shiftKey ? 50 : 1;
+                    let cur = (typeof canvas.__probeX === 'number') ? canvas.__probeX : (plot.markerX != null ? plot.markerX : Math.round((plot.minX + plot.maxX) / 2));
+                    cur += (ev.key === 'ArrowRight' ? step : -step);
+                    cur = Math.max(plot.minX, Math.min(plot.maxX, cur));
+                    emit(cur);
+                    ev.preventDefault();
+                });
+            }
+            // 折线图：points=[{x,y(小数系数)}]
+            // opts 可为旧的 markerX 数字，或 { markerX, anchors:[{x,coef}], probeX, onProbe }
+            // anchors = 当前分两侧整百对比锚点（金色竖虚线 + 圆点 + 顶部分数）；
+            // probeX  = 玩家点击/拖动出来的动态探针（蓝色点 + 蓝色竖虚线 + 标签）
+            function line(canvas, points, opts) {
+                const o = (opts && typeof opts === 'object') ? opts : { markerX: opts };
+                canvas.__chartRedraw = function () { line(canvas, points, o); };
+                const s = setup(canvas, 224);
                 const ctx = s.ctx, w = s.w, h = s.h;
                 ctx.clearRect(0, 0, w, h);
-                const pad = { l: 40, r: 14, t: 16, b: 28 };
+                const pad = { l: 40, r: 14, t: 32, b: 28 };
                 const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
                 const minX = points[0].x, maxX = points[points.length - 1].x;
                 const minY = points[0].y, maxY = points[points.length - 1].y;
                 function X(v) { return pad.l + (v - minX) / (maxX - minX) * pw; }
                 function Y(v) { return pad.t + ph - (v - minY) / (maxY - minY) * ph; }
+                function coefAt(v) { return peakCoefAtPoints(points, v); }
                 const gridColor = cssVar('--border-subtle', 'rgba(255,255,255,0.12)');
                 const textColor = cssVar('--text-tertiary', '#9aa7bd');
+                const gold = cssVar('--color-primary', '#ffd700');
+                const infoBlue = cssVar('--color-info', '#00aaff');
+                const danger = cssVar('--color-danger', '#ff6b6b');
+                const bgElev = cssVar('--bg-elevated', '#16224a');
+                const fontFamily = cssVar('--font-sans', 'sans-serif');
                 ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
                 for (let g = 0; g <= 4; g++) {
                     const gy = pad.t + ph * g / 4;
@@ -5637,7 +5726,6 @@
                     if (i === 0) ctx.moveTo(X(p.x), Y(p.y)); else ctx.lineTo(X(p.x), Y(p.y));
                 });
                 ctx.lineTo(X(maxX), pad.t + ph); ctx.lineTo(X(minX), pad.t + ph); ctx.closePath();
-                const gold = cssVar('--color-primary', '#ffd700');
                 const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + ph);
                 grad.addColorStop(0, gold + '55');
                 grad.addColorStop(1, gold + '05');
@@ -5647,39 +5735,198 @@
                     if (i === 0) ctx.moveTo(X(p.x), Y(p.y)); else ctx.lineTo(X(p.x), Y(p.y));
                 });
                 ctx.strokeStyle = gold; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
-                if (markerX != null && markerX >= minX && markerX <= maxX) {
-                    let myv = points[0].y;
-                    for (let k = 0; k < points.length - 1; k++) {
-                        if (points[k].x <= markerX && points[k + 1].x >= markerX) {
-                            const r = (markerX - points[k].x) / (points[k + 1].x - points[k].x);
-                            myv = points[k].y + (points[k + 1].y - points[k].y) * r;
-                            break;
-                        }
-                    }
-                    const mx = X(markerX), my = Y(myv);
-                    ctx.setLineDash([4, 4]);
-                    ctx.beginPath(); ctx.moveTo(mx, pad.t); ctx.lineTo(mx, pad.t + ph);
-                    ctx.strokeStyle = cssVar('--text-muted', 'rgba(255,255,255,0.4)'); ctx.lineWidth = 1; ctx.stroke();
-                    ctx.setLineDash([]);
-                    ctx.beginPath(); ctx.arc(mx, my, 5, 0, Math.PI * 2);
-                    ctx.fillStyle = '#fff'; ctx.fill();
-                    ctx.beginPath(); ctx.arc(mx, my, 5, 0, Math.PI * 2);
-                    ctx.strokeStyle = cssVar('--color-danger', '#ff6b6b'); ctx.lineWidth = 2.5; ctx.stroke();
+
+                // 圆角文字气泡（数字标签用，自动收在画布内）
+                function pill(text, x, y, align, bg, border, color, size) {
+                    const fs = size || 10;
+                    ctx.font = '700 ' + fs + 'px ' + fontFamily;
+                    const tw = ctx.measureText(text).width;
+                    const padv = 5, phh = fs + 6;
+                    let bx;
+                    if (align === 'center') bx = x - (tw + padv * 2) / 2;
+                    else if (align === 'right') bx = x - tw - padv * 2;
+                    else bx = x;
+                    bx = Math.max(pad.l + 1, Math.min(w - pad.r - (tw + padv * 2), bx));
+                    const by = Math.max(1, Math.min(h - phh - 1, y - phh / 2));
+                    const bw = tw + padv * 2, br = phh / 2;
+                    ctx.beginPath();
+                    ctx.moveTo(bx + br, by);
+                    ctx.arcTo(bx + bw, by, bx + bw, by + phh, br);
+                    ctx.arcTo(bx + bw, by + phh, bx, by + phh, br);
+                    ctx.arcTo(bx, by + phh, bx, by, br);
+                    ctx.arcTo(bx, by, bx + bw, by, br);
+                    ctx.closePath();
+                    ctx.fillStyle = bg; ctx.fill();
+                    ctx.strokeStyle = border; ctx.lineWidth = 1; ctx.stroke();
+                    ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+                    ctx.fillText(text, bx + padv, by + phh / 2 + 0.5);
                 }
+
+                // 整百对比锚点：金色竖虚线 + 小圆点 + 顶部错行分数（完整「分数 → 系数%」在画布下方筹码里）
+                const anchors = (o.anchors || []).filter(function (a) { return a && a.x >= minX && a.x <= maxX; });
+                anchors.forEach(function (a, idx) {
+                    const av = (a.coef != null) ? a.coef : coefAt(a.x);
+                    const ax = X(a.x), ay = Y(av);
+                    ctx.setLineDash([3, 3]);
+                    ctx.beginPath(); ctx.moveTo(ax, pad.t); ctx.lineTo(ax, pad.t + ph);
+                    ctx.strokeStyle = gold + '99'; ctx.lineWidth = 1; ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.beginPath(); ctx.arc(ax, ay, 3.5, 0, Math.PI * 2);
+                    ctx.fillStyle = gold; ctx.fill();
+                    ctx.strokeStyle = bgElev; ctx.lineWidth = 1.5; ctx.stroke();
+                    const ly = anchors.length > 1 ? (pad.t - 21 + (idx % 2) * 12) : (pad.t - 15);
+                    pill(String(a.x), ax, ly, 'center', gold + '22', gold, gold, 9.5);
+                });
+
+                // 当前巅峰分标记（白点红边 + 红色气泡：当前 2294 · 246.6%）
+                const markerX = (o.markerX != null && isFinite(o.markerX)) ? Number(o.markerX) : null;
+                if (markerX != null && markerX >= minX && markerX <= maxX) {
+                    const myv = coefAt(markerX);
+                    if (myv != null) {
+                        const mx = X(markerX), my = Y(myv);
+                        ctx.setLineDash([4, 4]);
+                        ctx.beginPath(); ctx.moveTo(mx, pad.t); ctx.lineTo(mx, pad.t + ph);
+                        ctx.strokeStyle = cssVar('--text-muted', 'rgba(255,255,255,0.4)'); ctx.lineWidth = 1; ctx.stroke();
+                        ctx.setLineDash([]);
+                        ctx.beginPath(); ctx.arc(mx, my, 5, 0, Math.PI * 2);
+                        ctx.fillStyle = '#fff'; ctx.fill();
+                        ctx.beginPath(); ctx.arc(mx, my, 5, 0, Math.PI * 2);
+                        ctx.strokeStyle = danger; ctx.lineWidth = 2.5; ctx.stroke();
+                        const lbl = '当前 ' + markerX + ' · ' + (myv * 100).toFixed(1) + '%';
+                        const rightSide = mx < (pad.l + pw * 0.62);
+                        pill(lbl, rightSide ? mx + 9 : mx - 9, Math.max(pad.t + 10, my - 16), rightSide ? 'left' : 'right', bgElev, danger, cssVar('--text-primary', '#fff'), 10);
+                    }
+                }
+
+                // 可移动探针（玩家点击/拖动曲线得到）：蓝边空心点 + 蓝色竖虚线 + 蓝色气泡
+                const probeX = (o.probeX != null && isFinite(o.probeX)) ? Math.round(Number(o.probeX)) : null;
+                if (probeX != null && probeX >= minX && probeX <= maxX) {
+                    const pv = coefAt(probeX);
+                    if (pv != null) {
+                        const px = X(probeX), py = Y(pv);
+                        ctx.setLineDash([2, 3]);
+                        ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, pad.t + ph);
+                        ctx.strokeStyle = infoBlue; ctx.lineWidth = 1.5; ctx.stroke();
+                        ctx.setLineDash([]);
+                        ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+                        ctx.fillStyle = bgElev; ctx.fill();
+                        ctx.strokeStyle = infoBlue; ctx.lineWidth = 2.5; ctx.stroke();
+                        ctx.beginPath(); ctx.arc(px, py, 2, 0, Math.PI * 2);
+                        ctx.fillStyle = infoBlue; ctx.fill();
+                        const plbl = '探针 ' + probeX + ' · ' + (pv * 100).toFixed(1) + '%';
+                        const side = px < (pad.l + pw * 0.62) ? 'left' : 'right';
+                        const below = (py + 20) < (pad.t + ph - 6);
+                        pill(plbl, px + (side === 'left' ? 9 : -9), below ? py + 19 : py - 19, side, infoBlue + '22', infoBlue, cssVar('--text-primary', '#fff'), 10);
+                    }
+                }
+
+                // 记录坐标，供拖拽时把像素位置换算回巅峰分
+                canvas.__plot = { pad: pad, pw: pw, ph: ph, w: w, h: h, minX: minX, maxX: maxX, markerX: markerX };
+                canvas.__probeCb = (typeof o.onProbe === 'function') ? o.onProbe : null;
+                canvas.__probeX = probeX;
+                attachProbeHandlers(canvas);
             }
             return { donut: donut, line: line, cssVar: cssVar };
         })();
+
+        // 曲线上的系数插值（纯函数，绘图 / 探针 / 单测共用）
+        function peakCoefAtPoints(points, x) {
+            if (!points || !points.length) return null;
+            if (x < points[0].x || x > points[points.length - 1].x) return null;
+            for (let k = 0; k < points.length - 1; k++) {
+                if (points[k].x <= x && points[k + 1].x >= x) {
+                    const span = points[k + 1].x - points[k].x;
+                    if (span <= 0) return points[k].y;
+                    const r = (x - points[k].x) / span;
+                    return points[k].y + (points[k + 1].y - points[k].y) * r;
+                }
+            }
+            return points[points.length - 1].y;
+        }
+
+        // 整百对比锚点：当前分两侧最近的整百分数（2294 → 2200、2300）；当前分恰为整百时取左右各 100 分
+        function computePeakChartAnchors(markerScore, points) {
+            const out = [];
+            if (markerScore == null || !points || !points.length) return out;
+            const s = Math.round(Number(markerScore));
+            if (!isFinite(s)) return out;
+            const minX = points[0].x, maxX = points[points.length - 1].x;
+            const lo = Math.floor(s / 100) * 100;
+            const hi = Math.ceil(s / 100) * 100;
+            const xs = (lo === hi) ? [lo - 100, lo + 100] : [lo, hi];
+            xs.forEach(function (x) {
+                if (x < minX || x > maxX || x === s) return;
+                const coef = peakCoefAtPoints(points, x);
+                if (coef != null) out.push({ x: x, coef: coef });
+            });
+            out.sort(function (a, b) { return a.x - b.x; });
+            return out;
+        }
+
+        // 巅峰系数曲线状态：当前巅峰分 + 玩家拖出来的探针位置（本页会话内保留，便于左右对比）
+        let peakChartState = { markerScore: null, probeX: null };
+
+        function updatePeakAnchorChips(anchors) {
+            const el = document.getElementById('peakChartAnchors');
+            if (!el) return;
+            if (!anchors || !anchors.length) { el.innerHTML = ''; el.style.display = 'none'; return; }
+            el.style.display = 'flex';
+            el.innerHTML = anchors.map(function (a) {
+                return '<span class="peak-chip-anchor" data-anchor-x="' + a.x + '">' + a.x + ' 分 → ' + (a.coef * 100).toFixed(1) + '%</span>';
+            }).join('');
+        }
+
+        function updatePeakProbeInfo() {
+            const el = document.getElementById('peakProbeInfo');
+            if (!el) return;
+            const px = peakChartState.probeX;
+            const ms = peakChartState.markerScore;
+            if (px == null) {
+                el.className = 'peak-chart-probe';
+                el.textContent = '👆 点击或拖动曲线：放置可移动探针，查看任意分数对应的巅峰系数';
+                return;
+            }
+            const coef = getPreciseCoefficient(px);
+            let html = '🔍 探针 <b>' + px + '</b> 分 → 巅峰系数 <b>' + (coef * 100).toFixed(1) + '%</b>';
+            if (ms != null && ms !== px) {
+                const d = (coef - getPreciseCoefficient(ms)) * 100;
+                html += ' <span class="peak-probe-delta ' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '比当前 +' : '比当前 ') + d.toFixed(1) + '%</span>';
+            } else if (ms != null && ms === px) {
+                html += ' <span class="peak-probe-delta">（就在当前分上）</span>';
+            }
+            el.className = 'peak-chart-probe active';
+            el.innerHTML = html;
+        }
 
         function renderPeakChart(markerScore) {
             const canvas = document.getElementById('peakLineChart');
             if (!canvas) return;
             const table = getActiveSeason().coefficientTable;
             const points = table.map(function (p) { return { x: p.score, y: p.coef }; });
-            WzryCharts.line(canvas, points, markerScore);
+            peakChartState.markerScore = (markerScore == null) ? null : Math.round(Number(markerScore));
+            if (peakChartState.markerScore != null) {
+                // 换赛季/换表后探针若超出曲线范围则拉回边界
+                const mn = points[0].x, mx = points[points.length - 1].x;
+                if (peakChartState.probeX != null) peakChartState.probeX = Math.max(mn, Math.min(mx, peakChartState.probeX));
+            }
+            const anchors = computePeakChartAnchors(peakChartState.markerScore, points);
+            WzryCharts.line(canvas, points, {
+                markerX: peakChartState.markerScore,
+                anchors: anchors,
+                probeX: peakChartState.probeX,
+                onProbe: function (x) {
+                    peakChartState.probeX = x;
+                    renderPeakChart(peakChartState.markerScore);
+                }
+            });
             const markerEl = document.getElementById('peakChartMarker');
             if (markerEl) {
-                markerEl.textContent = (markerScore != null) ? '· 当前 ' + markerScore + ' 分' : '';
+                markerEl.textContent = (peakChartState.markerScore != null)
+                    ? '· 当前 ' + peakChartState.markerScore + ' 分 · ' + (getPreciseCoefficient(peakChartState.markerScore) * 100).toFixed(1) + '%'
+                    : '';
             }
+            updatePeakAnchorChips(anchors);
+            updatePeakProbeInfo();
         }
 
         // 数据置信度徽章：isEstimate=true 表示 3000 分以上规律外推
@@ -5803,6 +6050,92 @@
             calculate();
         }
 
+        // ===== 统一滑块系统：给更多数值输入框挂上 range 滑块，和数字框双向联动 =====
+        // 巅峰分已有手写滑块（#peakScoreSlider），不在这个列表里。
+        // max 可以是函数：跟着段位（星数）、所选分段（净胜场）动态变化；scale(max) 返回刻度文案。
+        const INPUT_SLIDER_CONFIGS = [
+            { id: 'rankStars', min: 0, step: 1,
+              max: function () { const rg = document.getElementById('rankSelect'); const t = rg && rg.options[rg.selectedIndex] ? rg.options[rg.selectedIndex].text : ''; return t.includes('王者') ? 1000 : Math.max(1, getMaxStarsForRank(t) || 5); },
+              scale: function (mx) { return ['0', mx === 1000 ? '500 星' : Math.round(mx / 2) + ' 星', mx === 1000 ? '1000 星' : mx + ' 星']; } },
+            { id: 'baseScore', min: 0, max: 10000, step: 10, scale: function () { return ['0', '5000', '10000']; } },
+            { id: 'segmentWins', min: 0, step: 1,
+              max: function () { const sel = document.getElementById('segmentSelect'); return (sel && sel.value) ? getRequiredWinsForSegment(parseInt(sel.value)) : 4; },
+              scale: function (mx) { const arr = []; for (let i = 0; i <= mx; i++) arr.push(i + ' 场'); return arr; } },
+            { id: 'challengeStartScore', min: 0, max: 3600, step: 1, scale: function () { return ['0', '1800', '3600']; } },
+            { id: 'challengeWins', min: 0, max: 12, step: 1, scale: function () { return ['0 胜', '6 胜', '12 胜（满）']; } },
+            { id: 'inheritStars', min: 0, max: 999, step: 1, scale: function () { return ['0', '150（直继承王者1星）', '999']; } },
+            { id: 'inheritPeakScore', min: 0, max: 3600, step: 1, scale: function () { return ['0', '1800', '3600']; } },
+            { id: 'targetPower', min: 1000, max: 20000, step: 100, scale: function () { return ['1000', '10000', '20000']; } },
+            { id: 'heroScore', min: 0, max: 120, step: 1, scale: function () { return ['0', '60', '120']; } },
+            { id: 'winRate', min: 0, max: 100, step: 1, scale: function () { return ['0%', '50%', '100%']; } },
+            { id: 'peakHeroScore', min: 0, max: 120, step: 1, scale: function () { return ['0', '60', '120']; } },
+            { id: 'peakWinRate', min: 0, max: 100, step: 1, scale: function () { return ['0%', '50%', '100%']; } },
+            { id: 'matchesPlayed', min: 0, max: 45, step: 1, scale: function () { return ['0', '22', '45（满）']; } }
+        ];
+
+        function attachInputSliders() {
+            INPUT_SLIDER_CONFIGS.forEach(function (cfg) {
+                const input = document.getElementById(cfg.id);
+                if (!input || document.getElementById(cfg.id + 'Slider')) return;
+                // 已有手写滑块的字段（如巅峰分）跳过，避免出现两条滑块
+                if (input.__autoSlider) return;
+                const row = document.createElement('div');
+                row.className = 'slider-row slider-auto';
+                const slider = document.createElement('input');
+                slider.type = 'range';
+                slider.id = cfg.id + 'Slider';
+                slider.className = 'input-range-slider';
+                slider.setAttribute('aria-label', '拖动调整 ' + cfg.id);
+                slider.step = String(cfg.step || 1);
+                slider.min = String(cfg.min);
+                slider.max = String(typeof cfg.max === 'function' ? cfg.max() : cfg.max);
+                const scale = document.createElement('div');
+                scale.className = 'slider-scale';
+                row.appendChild(slider);
+                row.appendChild(scale);
+                input.insertAdjacentElement('afterend', row);
+
+                function renderScale() {
+                    const mx = parseFloat(slider.max);
+                    const labels = cfg.scale ? cfg.scale(mx) : [String(slider.min), String(Math.round((mx + parseFloat(slider.min)) / 2)), String(mx)];
+                    scale.innerHTML = labels.map(function (t) { return '<span>' + t + '</span>'; }).join('');
+                }
+                function clampToSlider() {
+                    const v = parseFloat(input.value);
+                    if (isNaN(v)) return;
+                    const mn = parseFloat(slider.min), mx = parseFloat(slider.max);
+                    slider.value = String(Math.max(mn, Math.min(mx, v)));
+                }
+                slider.addEventListener('input', function () {
+                    input.value = slider.value;
+                    // 走原生 input 事件：自动触发输入框上的校验（oninput）和实时计算（监听器）
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                });
+                input.addEventListener('input', clampToSlider);
+                input.addEventListener('change', clampToSlider);
+                input.__autoSlider = slider;
+                slider.__renderScale = renderScale;
+                renderScale();
+                clampToSlider();
+            });
+        }
+
+        // 动态上限/刻度变化时（切换段位、换净胜场分段、填示例、清空）同步所有自动滑块
+        function refreshInputSliders() {
+            INPUT_SLIDER_CONFIGS.forEach(function (cfg) {
+                const input = document.getElementById(cfg.id);
+                const slider = input && input.__autoSlider;
+                if (!slider) return;
+                const mn = Number(cfg.min);
+                const mx = typeof cfg.max === 'function' ? Number(cfg.max()) : Number(cfg.max);
+                slider.min = String(mn);
+                slider.max = String(Math.max(mn + 1, mx));
+                if (typeof slider.__renderScale === 'function') slider.__renderScale();
+                const v = parseFloat(input.value);
+                if (!isNaN(v)) slider.value = String(Math.max(mn, Math.min(parseFloat(slider.max), v)));
+            });
+        }
+
         function initLiveCalculator() {
             const ids = ['rankSelect', 'rankStars', 'baseScore', 'peakEnabled', 'peakScore', 'segmentSelect', 'segmentWins', 'challengeEnabled', 'challengeStartScore', 'challengeWins'];
             ids.forEach(function(id) {
@@ -5849,6 +6182,7 @@
             const detail = document.querySelector('#resultBox details.result-details');
             if (detail) detail.open = false;
             runLiveCalc();
+            refreshInputSliders();
             showToast('已填入示例：6100 表现分 · 王者50星 · 巅峰2500 · 2400分段4净胜', 'info');
         }
 
@@ -5891,6 +6225,7 @@
             clearWeekendDeductionState();
             const detail = document.querySelector('#resultBox details.result-details');
             if (detail) detail.open = false;
+            refreshInputSliders();
             hideLiveResult();
             setLiveHint('⚡ 实时计算已开启：填写「英雄基础表现分」后自动出结果，无需点击计算', 'info');
             showToast('已清空表单，可重新输入', 'info');
@@ -8227,6 +8562,8 @@
                 starsGroup.style.display = 'none';
                 if (kingCapsHint) kingCapsHint.style.display = 'none';
             }
+            // 段位切换后，星数滑块的上限跟着变（王者 0-1000，其他 3/4/5）
+            if (typeof refreshInputSliders === 'function') refreshInputSliders();
         }
         
         // ========== 每周战力衰减功能 ==========
@@ -8438,6 +8775,10 @@
 
                 // 初始化实时计算（输入变化自动出结果，保存按钮显式落库）
                 initLiveCalculator();
+
+                // 给表现分、星数、净胜场、挑战赛、规划、继承等数值输入框统一挂上滑块
+                attachInputSliders();
+                refreshInputSliders();
 
                 // 初始化英雄上榜分数线模块（四区最低上榜线，跟随当前英雄）
                 initRankLineModule();
@@ -8670,8 +9011,8 @@
             const ctx = canvas.getContext('2d');
             const W = canvas.width, H = canvas.height;
             const season = getActiveSeason();
-
-            // 数据采集
+            const FF = '"Microsoft YaHei", "PingFang SC", sans-serif';
+            // 采集数据
             const totalPower = parseNumberText('totalPower');
             const coefText = (document.getElementById('powerCoefBadge') || {}).textContent || '';
             const capText = (document.getElementById('powerCapBadge') || {}).textContent || '';
@@ -8680,38 +9021,109 @@
             const challengeWrap = document.getElementById('legendChallengeWrap');
             const challengePart = challengeWrap && challengeWrap.style.display !== 'none'
                 ? parseNumberText('legendChallenge') : 0;
+            const sumParts = Math.max(1, basePart + peakPart + challengePart);
             const peakInput = document.getElementById('peakScore');
-            const peakScoreVal = peakInput ? peakInput.value : '';
+            const peakScoreVal = peakInput ? String(peakInput.value || '').trim() : '';
+            const peakNum = parseInt(peakScoreVal, 10);
+            const hasPeak = !isNaN(peakNum) && peakNum > 0;
+            const peakCoef = hasPeak ? getPreciseCoefficient(peakNum) : null;
+            // 段位 / 星数
+            const rankSel = document.getElementById('rankSelect');
+            const rankOpt = rankSel && rankSel.options ? rankSel.options[rankSel.selectedIndex] : null;
+            let rankLabel = rankOpt ? String(rankOpt.text || '').split('（')[0] : '';
+            const starsInput = document.getElementById('rankStars');
+            const starsVal = starsInput ? parseInt(starsInput.value, 10) : NaN;
+            if (rankLabel.indexOf('王者') >= 0 && !isNaN(starsVal)) rankLabel += ' ' + starsVal + ' 星';
 
-            // 背景渐变
-            const bg = ctx.createLinearGradient(0, 0, 0, H);
-            bg.addColorStop(0, '#101736');
-            bg.addColorStop(0.55, '#16224a');
-            bg.addColorStop(1, '#0c1230');
+            function text(str, x, y, font, color, align) {
+                ctx.font = font;
+                ctx.fillStyle = color;
+                ctx.textAlign = align || 'center';
+                ctx.textBaseline = 'alphabetic';
+                ctx.fillText(str, x, y);
+            }
+            function panel(x, y, w, h, r) {
+                roundedRect(ctx, x, y, w, h, r);
+                ctx.fillStyle = 'rgba(255,255,255,0.06)';
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255,215,0,0.22)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            }
+
+            // ===== 背景：深蓝渐变 + 两处光晕 + 星点 + 细纹理 =====
+            const bg = ctx.createLinearGradient(0, 0, W, H);
+            bg.addColorStop(0, '#0b1230');
+            bg.addColorStop(0.5, '#152048');
+            bg.addColorStop(1, '#0a1028');
             ctx.fillStyle = bg;
             ctx.fillRect(0, 0, W, H);
+            const glow1 = ctx.createRadialGradient(W * 0.12, 90, 10, W * 0.12, 90, 460);
+            glow1.addColorStop(0, 'rgba(255,215,0,0.18)');
+            glow1.addColorStop(1, 'rgba(255,215,0,0)');
+            ctx.fillStyle = glow1; ctx.fillRect(0, 0, W, H);
+            const glow2 = ctx.createRadialGradient(W * 0.92, 640, 10, W * 0.92, 640, 420);
+            glow2.addColorStop(0, 'rgba(0,170,255,0.16)');
+            glow2.addColorStop(1, 'rgba(0,170,255,0)');
+            ctx.fillStyle = glow2; ctx.fillRect(0, 0, W, H);
+            // 固定伪随机星点（每次生成位置一样，不闪烁）
+            for (let i = 0; i < 46; i++) {
+                const sx = (i * 197 + 73) % W;
+                const sy = (i * 331 + 41) % H;
+                const sr = (i % 3) * 0.6 + 0.7;
+                ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255,255,255,' + (0.05 + (i % 4) * 0.03).toFixed(2) + ')';
+                ctx.fill();
+            }
+            // 斜向高光带
+            ctx.save();
+            ctx.globalAlpha = 0.05;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.moveTo(470, 0); ctx.lineTo(600, 0); ctx.lineTo(180, H); ctx.lineTo(50, H); ctx.closePath(); ctx.fill();
+            ctx.restore();
 
-            // 金色装饰边框
-            ctx.strokeStyle = 'rgba(255,215,0,0.55)';
+            // ===== 边框：外金线 + 内细线 + 四角装饰 =====
+            ctx.strokeStyle = 'rgba(255,215,0,0.62)';
             ctx.lineWidth = 3;
-            roundedRect(ctx, 28, 28, W - 56, H - 56, 18);
+            roundedRect(ctx, 26, 26, W - 52, H - 52, 20);
             ctx.stroke();
-            ctx.strokeStyle = 'rgba(255,215,0,0.2)';
+            ctx.strokeStyle = 'rgba(255,215,0,0.22)';
             ctx.lineWidth = 1;
             roundedRect(ctx, 40, 40, W - 80, H - 80, 14);
             ctx.stroke();
+            [[56, 56, 1, 1], [W - 56, 56, -1, 1], [56, H - 56, 1, -1], [W - 56, H - 56, -1, -1]].forEach(function (c) {
+                ctx.strokeStyle = 'rgba(255,215,0,0.85)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(c[0] + c[2] * 26, c[1]);
+                ctx.lineTo(c[0], c[1]);
+                ctx.lineTo(c[0], c[1] + c[3] * 26);
+                ctx.stroke();
+            });
 
-            // 顶部标题
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#ffd700';
-            ctx.font = 'bold 34px "Microsoft YaHei", sans-serif';
-            ctx.fillText('王者荣耀 · 英雄战力报告', W / 2, 110);
-            ctx.fillStyle = 'rgba(255,255,255,0.5)';
-            ctx.font = '22px "Microsoft YaHei", sans-serif';
-            ctx.fillText(season.seasonName + '（' + season.status + '）', W / 2, 148);
+            // ===== 顶部标题区 =====
+            text('W Z R Y  ·  P O W E R  R E P O R T', W / 2, 74, '600 14px ' + FF, 'rgba(255,215,0,0.75)');
+            const titleGrad = ctx.createLinearGradient(W / 2 - 150, 0, W / 2 + 150, 0);
+            titleGrad.addColorStop(0, '#ffe680');
+            titleGrad.addColorStop(0.5, '#ffd700');
+            titleGrad.addColorStop(1, '#ffb300');
+            text('英雄战力报告', W / 2, 118, 'bold 40px ' + FF, titleGrad);
+            // 赛季胶囊
+            const seasonTxt = season.seasonName + ' · ' + season.status;
+            ctx.font = '600 18px ' + FF;
+            const sw = ctx.measureText(seasonTxt).width + 34;
+            roundedRect(ctx, W / 2 - sw / 2, 132, sw, 30, 15);
+            ctx.fillStyle = 'rgba(255,215,0,0.12)'; ctx.fill();
+            ctx.strokeStyle = 'rgba(255,215,0,0.45)'; ctx.lineWidth = 1; ctx.stroke();
+            text(seasonTxt, W / 2, 153, '600 18px ' + FF, 'rgba(255,240,180,0.92)');
 
-            // 头像（圆形裁剪，加载失败用首字圆牌兜底）
-            const cx = W / 2, cy = 272, radius = 92;
+            // ===== 头像（圆形裁剪 + 光环 + 首字兜底） =====
+            const cx = W / 2, cy = 244, radius = 74;
+            const halo = ctx.createRadialGradient(cx, cy, radius - 4, cx, cy, radius + 34);
+            halo.addColorStop(0, 'rgba(255,215,0,0.35)');
+            halo.addColorStop(1, 'rgba(255,215,0,0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath(); ctx.arc(cx, cy, radius + 34, 0, Math.PI * 2); ctx.fill();
             const heroImg = await loadShareImage(currentHero.avatar);
             ctx.save();
             ctx.beginPath();
@@ -8730,96 +9142,195 @@
                 ctx.fill();
                 ctx.clip();
                 ctx.fillStyle = '#fff';
-                ctx.font = 'bold 72px "Microsoft YaHei", sans-serif';
-                ctx.fillText((currentHero.name || '?').slice(0, 1), cx, cy + 26);
+                ctx.font = 'bold 62px ' + FF;
+                ctx.textAlign = 'center';
+                ctx.fillText((currentHero.name || '?').slice(0, 1), cx, cy + 22);
             }
             ctx.restore();
-            ctx.strokeStyle = 'rgba(255,215,0,0.7)';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-            ctx.stroke();
+            ctx.strokeStyle = bg;
+            ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.arc(cx, cy, radius + 3, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#ffd700';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(cx, cy, radius + 3, 0, Math.PI * 2); ctx.stroke();
+            // 头像右下角职业小标
+            const typeTxt = String(currentHero.type || '英雄');
+            ctx.font = 'bold 16px ' + FF;
+            const tw2 = ctx.measureText(typeTxt).width + 22;
+            roundedRect(ctx, cx + radius - tw2 * 0.55, cy + radius - 12, tw2, 26, 13);
+            ctx.fillStyle = '#1a2650'; ctx.fill();
+            ctx.strokeStyle = 'rgba(255,215,0,0.8)'; ctx.lineWidth = 1.5; ctx.stroke();
+            text(typeTxt, cx + radius - tw2 * 0.55 + tw2 / 2, cy + radius + 6, 'bold 16px ' + FF, '#ffe680');
 
-            // 英雄名与职业
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 40px "Microsoft YaHei", sans-serif';
-            ctx.fillText(currentHero.name, W / 2, 420);
-            ctx.fillStyle = 'rgba(255,255,255,0.6)';
-            ctx.font = '24px "Microsoft YaHei", sans-serif';
-            ctx.fillText(currentHero.type + (peakScoreVal ? '｜巅峰分 ' + peakScoreVal : ''), W / 2, 458);
+            // ===== 英雄名 + 副标题（职业｜段位｜巅峰分） =====
+            text(currentHero.name, W / 2, 380, 'bold 42px ' + FF, '#ffffff');
+            const subParts = [];
+            if (rankLabel) subParts.push(rankLabel);
+            if (hasPeak) subParts.push('巅峰 ' + peakNum + ' 分');
+            else subParts.push('未开启巅峰赛');
+            text(subParts.join('  ·  '), W / 2, 414, '500 20px ' + FF, 'rgba(255,255,255,0.68)');
 
-            // 总战力
-            ctx.fillStyle = '#ffd700';
-            ctx.font = 'bold 96px "Microsoft YaHei", sans-serif';
-            ctx.fillText(totalPower.toLocaleString(), W / 2, 580);
-            ctx.fillStyle = 'rgba(255,255,255,0.55)';
-            ctx.font = '22px "Microsoft YaHei", sans-serif';
-            ctx.fillText('当前英雄战力', W / 2, 620);
+            // ===== 总战力大字（金色渐变） =====
+            const numGrad = ctx.createLinearGradient(0, 442, 0, 524);
+            numGrad.addColorStop(0, '#fff4b0');
+            numGrad.addColorStop(0.5, '#ffd700');
+            numGrad.addColorStop(1, '#ff9d00');
+            ctx.save();
+            ctx.shadowColor = 'rgba(255,180,0,0.45)';
+            ctx.shadowBlur = 26;
+            text(totalPower.toLocaleString(), W / 2, 520, '900 98px ' + FF, numGrad);
+            ctx.restore();
+            text('当 前 英 雄 战 力', W / 2, 556, '600 18px ' + FF, 'rgba(255,255,255,0.55)');
 
-            // 系数/表现分信息卡
-            const cardY = 660, cardH = 110;
-            ctx.fillStyle = 'rgba(255,255,255,0.07)';
-            roundedRect(ctx, 70, cardY, W - 140, cardH, 12);
-            ctx.fill();
-            ctx.fillStyle = 'rgba(255,255,255,0.5)';
-            ctx.font = '20px "Microsoft YaHei", sans-serif';
-            ctx.fillText('实际表现分', W / 2 - 155, cardY + 42);
-            ctx.fillText('总系数', W / 2 + 155, cardY + 42);
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 30px "Microsoft YaHei", sans-serif';
-            const capNum = String(capText).replace(/[^\d]/g, '');
-            ctx.fillText(capNum || '-', W / 2 - 155, cardY + 82);
-            const coefNum = String(coefText).replace(/[^\d.%]/g, '');
-            ctx.fillText(coefNum || '-', W / 2 + 155, cardY + 82);
-
-            // 构成条
-            const barX = 70, barY = 820, barW = W - 140, barH = 26;
-            const sumParts = Math.max(1, basePart + peakPart + challengePart);
-            const wBase = barW * (basePart / sumParts);
-            const wPeak = barW * (peakPart / sumParts);
-            const wChallenge = barW - wBase - wPeak;
-            ctx.fillStyle = '#4caf50';
-            roundedRect(ctx, barX, barY, Math.max(0, wBase), barH, 6); ctx.fill();
-            ctx.fillStyle = '#2196f3';
-            if (wPeak > 0) { ctx.fillRect(barX + wBase, barY, wPeak, barH); }
-            if (challengePart > 0) {
-                ctx.fillStyle = '#ff9800';
-                ctx.fillRect(barX + wBase + wPeak, barY, wChallenge, barH);
-            }
-            // 构成数值
-            ctx.textAlign = 'left';
-            ctx.font = '22px "Microsoft YaHei", sans-serif';
-            const rows = [
-                ['#4caf50', '基础表现', basePart],
-                ['#2196f3', '巅峰加成', peakPart]
+            // ===== 三格数据卡：实际表现分 / 总系数 / 巅峰系数 =====
+            const cardY = 582, cardH = 92, cardW = 194, cardGap = 14, cardX0 = (W - cardW * 3 - cardGap * 2) / 2;
+            const capNum = String(capText).replace(/[^\d]/g, '') || '-';
+            const coefNum = String(coefText).replace(/[^\d.]/g, '') || '-';
+            const statCards = [
+                { label: '实际表现分', value: capNum, color: '#ffffff' },
+                { label: '总系数', value: coefNum ? coefNum + '%' : '-', color: '#7ec8ff' },
+                { label: '巅峰系数', value: hasPeak && peakCoef != null ? (peakCoef * 100).toFixed(1) + '%' : '—', color: '#ffd700' }
             ];
-            if (challengePart > 0) rows.push(['#ff9800', '挑战赛加成', challengePart]);
-            let rowY = 900;
-            rows.forEach(([color, label, val]) => {
-                ctx.fillStyle = color;
-                ctx.beginPath(); ctx.arc(90, rowY - 7, 8, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = 'rgba(255,255,255,0.75)';
-                ctx.fillText(label, 112, rowY);
-                ctx.textAlign = 'right';
-                ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 24px "Microsoft YaHei", sans-serif';
-                ctx.fillText('+' === label.includes('加成') ? '+' + val.toLocaleString() : val.toLocaleString(), W - 70, rowY);
-                ctx.textAlign = 'left';
-                ctx.font = '22px "Microsoft YaHei", sans-serif';
-                rowY += 52;
+            statCards.forEach(function (c, i) {
+                const x = cardX0 + i * (cardW + cardGap);
+                panel(x, cardY, cardW, cardH, 14);
+                text(c.label, x + cardW / 2, cardY + 34, '500 16px ' + FF, 'rgba(255,255,255,0.55)');
+                text(c.value, x + cardW / 2, cardY + 72, 'bold 28px ' + FF, c.color);
             });
 
-            // 底部信息
-            ctx.textAlign = 'center';
-            ctx.fillStyle = 'rgba(255,255,255,0.45)';
-            ctx.font = '19px "Microsoft YaHei", sans-serif';
-            ctx.fillText('数据更新于 ' + season.dataUpdatedAt + '｜3000 分以上为推测值', W / 2, H - 150);
-            ctx.fillStyle = '#ffd700';
-            ctx.font = 'bold 21px "Microsoft YaHei", sans-serif';
-            ctx.fillText('免费计算请访问', W / 2, H - 108);
-            ctx.fillStyle = '#7ec8ff';
-            ctx.font = '20px Arial, sans-serif';
-            ctx.fillText(SHARE_SITE_URL, W / 2, H - 76);
+            // ===== 战力构成面板：环形图 + 明细 =====
+            const p1Y = 696, p1H = 204;
+            panel(70, p1Y, W - 140, p1H, 16);
+            text('战力构成', 96, p1Y + 32, 'bold 20px ' + FF, 'rgba(255,255,255,0.85)', 'left');
+            // 环形图
+            const dcx = 168, dcy = p1Y + 118, dr = 56;
+            const comp = [
+                { label: '基础表现', value: basePart, color: '#ffd700' },
+                { label: '巅峰加成', value: peakPart, color: '#38bdf8' },
+                { label: '挑战赛加成', value: challengePart, color: '#ff6b6b' }
+            ];
+            const visible = comp.filter(function (s) { return s.value > 0; });
+            let ang = -Math.PI / 2;
+            if (!visible.length) {
+                ctx.beginPath(); ctx.arc(dcx, dcy, dr, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
+            } else {
+                visible.forEach(function (seg) {
+                    const a = seg.value / sumParts * Math.PI * 2;
+                    ctx.beginPath();
+                    ctx.moveTo(dcx, dcy);
+                    ctx.arc(dcx, dcy, dr, ang, ang + a);
+                    ctx.closePath();
+                    ctx.fillStyle = seg.color; ctx.fill();
+                    if (visible.length > 1) { ctx.strokeStyle = '#141d40'; ctx.lineWidth = 2.5; ctx.stroke(); }
+                    ang += a;
+                });
+            }
+            ctx.beginPath(); ctx.arc(dcx, dcy, dr * 0.61, 0, Math.PI * 2);
+            ctx.fillStyle = '#141d40'; ctx.fill();
+            text(totalPower.toLocaleString(), dcx, dcy + 2, 'bold 20px ' + FF, '#ffffff');
+            text('总战力', dcx, dcy + 21, '400 12px ' + FF, 'rgba(255,255,255,0.5)');
+            // 右侧明细三行
+            let ly = p1Y + 76;
+            comp.forEach(function (seg) {
+                const pct = (seg.value / sumParts * 100).toFixed(1) + '%';
+                ctx.beginPath(); ctx.arc(286, ly - 6, 6, 0, Math.PI * 2);
+                ctx.fillStyle = seg.color; ctx.fill();
+                text(seg.label, 302, ly, '500 19px ' + FF, 'rgba(255,255,255,0.8)', 'left');
+                text((seg.label.indexOf('加成') >= 0 ? '+' : '') + seg.value.toLocaleString(), 566, ly, 'bold 21px ' + FF, '#ffffff', 'right');
+                text(pct, 654, ly, '500 16px ' + FF, seg.color, 'right');
+                ly += 38;
+            });
+
+            // ===== 巅峰系数成长曲线面板 =====
+            const p2Y = 918, p2H = 188;
+            panel(70, p2Y, W - 140, p2H, 16);
+            text('巅峰系数成长曲线', 98, p2Y + 32, 'bold 20px ' + FF, 'rgba(255,255,255,0.85)', 'left');
+            const coefTable = season.coefficientTable || [];
+            if (coefTable.length > 1) {
+                const pts = coefTable.map(function (p) { return { x: p.score, y: p.coef }; });
+                const minX = pts[0].x, maxX = pts[pts.length - 1].x;
+                const minY = pts[0].y, maxY = pts[pts.length - 1].y;
+                const gx0 = 116, gx1 = 654, gy0 = p2Y + 48, gy1 = p2Y + 158;
+                function GX(v) { return gx0 + (v - minX) / (maxX - minX) * (gx1 - gx0); }
+                function GY(v) { return gy1 - (v - minY) / (maxY - minY) * (gy1 - gy0); }
+                // 网格 + 纵轴百分比
+                for (let g = 0; g <= 2; g++) {
+                    const yy = gy0 + (gy1 - gy0) * g / 2;
+                    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
+                    ctx.beginPath(); ctx.moveTo(gx0, yy); ctx.lineTo(gx1, yy); ctx.stroke();
+                    const val = maxY - (maxY - minY) * g / 2;
+                    text((val * 100).toFixed(0) + '%', gx0 - 8, yy + 4, '400 12px ' + FF, 'rgba(255,255,255,0.42)', 'right');
+                }
+                text(String(minX), gx0, gy1 + 20, '400 12px ' + FF, 'rgba(255,255,255,0.42)');
+                text(String(maxX), gx1, gy1 + 20, '400 12px ' + FF, 'rgba(255,255,255,0.42)', 'right');
+                // 曲线 + 面积
+                ctx.beginPath();
+                pts.forEach(function (p, i) { if (i === 0) ctx.moveTo(GX(p.x), GY(p.y)); else ctx.lineTo(GX(p.x), GY(p.y)); });
+                ctx.lineTo(gx1, gy1); ctx.lineTo(gx0, gy1); ctx.closePath();
+                const cg = ctx.createLinearGradient(0, gy0, 0, gy1);
+                cg.addColorStop(0, 'rgba(255,215,0,0.32)');
+                cg.addColorStop(1, 'rgba(255,215,0,0.02)');
+                ctx.fillStyle = cg; ctx.fill();
+                ctx.beginPath();
+                pts.forEach(function (p, i) { if (i === 0) ctx.moveTo(GX(p.x), GY(p.y)); else ctx.lineTo(GX(p.x), GY(p.y)); });
+                ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
+                // 整百锚点（画小圆点，很干净；数值统一写进面板右上角图例，避免挤在点上叠字）
+                if (hasPeak) {
+                    const hLo = Math.floor(peakNum / 100) * 100, hHi = Math.ceil(peakNum / 100) * 100;
+                    const hXs = (hLo === hHi) ? [hLo - 100, hLo + 100] : [hLo, hHi];
+                    const anchorLegend = [];
+                    hXs.forEach(function (hx) {
+                        if (hx < minX || hx > maxX || hx === peakNum) return;
+                        const hv = peakCoefAtPoints(pts, hx);
+                        if (hv == null) return;
+                        ctx.beginPath(); ctx.arc(GX(hx), GY(hv), 4, 0, Math.PI * 2);
+                        ctx.fillStyle = 'rgba(255,215,0,0.9)'; ctx.fill();
+                        ctx.strokeStyle = '#141d40'; ctx.lineWidth = 1.5; ctx.stroke();
+                        anchorLegend.push(hx + ' → ' + (hv * 100).toFixed(1) + '%');
+                    });
+                    if (anchorLegend.length) {
+                        text('整百参考  ' + anchorLegend.join('  ·  '), gx1, p2Y + 32, '500 15px ' + FF, 'rgba(255,225,120,0.92)', 'right');
+                    }
+                    const pv = peakCoefAtPoints(pts, peakNum);
+                    if (pv != null) {
+                        const px = GX(peakNum), py = GY(pv);
+                        ctx.beginPath(); ctx.arc(px, py, 7.5, 0, Math.PI * 2);
+                        ctx.fillStyle = '#ffffff'; ctx.fill();
+                        ctx.strokeStyle = '#ff5a5a'; ctx.lineWidth = 3; ctx.stroke();
+                        const pLab = peakNum + ' 分 · ' + (pv * 100).toFixed(1) + '%';
+                        ctx.font = 'bold 15px ' + FF;
+                        const lw = ctx.measureText(pLab).width + 18;
+                        const lx = px + lw + 14 > gx1 ? px - lw - 12 : px + 12;
+                        const lyy = Math.max(gy0, py - 28);
+                        roundedRect(ctx, lx, lyy, lw, 24, 12);
+                        ctx.fillStyle = 'rgba(255,90,90,0.92)'; ctx.fill();
+                        text(pLab, lx + lw / 2, lyy + 17, 'bold 15px ' + FF, '#ffffff');
+                    }
+                } else {
+                    text('开启巅峰赛并填写分数后，这里会标出你的位置', gx1 - 4, p2Y + 34, '400 14px ' + FF, 'rgba(255,255,255,0.4)', 'right');
+                }
+            }
+
+            // ===== 底部信息 =====
+            const divGrad = ctx.createLinearGradient(70, 0, W - 70, 0);
+            divGrad.addColorStop(0, 'rgba(255,215,0,0)');
+            divGrad.addColorStop(0.5, 'rgba(255,215,0,0.5)');
+            divGrad.addColorStop(1, 'rgba(255,215,0,0)');
+            ctx.fillStyle = divGrad;
+            ctx.fillRect(70, 1128, W - 140, 1.5);
+            text('数据更新于 ' + season.dataUpdatedAt + ' ｜ 3000 分以上为推测值', W / 2, 1158, '400 17px ' + FF, 'rgba(255,255,255,0.5)');
+            text(SHARE_SITE_URL, W / 2, 1198, 'bold 23px Arial, sans-serif', '#7ec8ff');
+            text('免费查上榜线 · 多英雄战力计算 · 冲分规划', W / 2, 1230, '400 16px ' + FF, 'rgba(255,255,255,0.45)');
+            // 底部小装饰
+            const orn = ctx.createLinearGradient(W / 2 - 90, 0, W / 2 + 90, 0);
+            orn.addColorStop(0, 'rgba(255,215,0,0)');
+            orn.addColorStop(0.5, 'rgba(255,215,0,0.85)');
+            orn.addColorStop(1, 'rgba(255,215,0,0)');
+            ctx.fillStyle = orn;
+            ctx.fillRect(W / 2 - 90, 1262, 180, 2);
+            ctx.beginPath(); ctx.arc(W / 2, 1263, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffd700'; ctx.fill();
 
             shareImageReady = true;
         }
@@ -10016,9 +10527,15 @@
         const RANK_LINE_TIMEOUT = 6000;                   // 单次请求超时（毫秒）
         const RANK_LINE_MAX_ATTEMPTS = 2;                 // 偶发 DNS 抖动时自动重试，最多请求 2 次
         const RANK_LINE_STALE_DAYS = 3;                   // 采集时间超过 3 天视为“采集较早，可能滞后”并给出提示
+        // 轻量后端（GitHub Actions 每 3 小时）抓取的四区全英雄上榜线静态快照，GitHub Pages 托管且开放跨域
+        const RANK_LINE_SNAPSHOT_URL = 'https://ycmastergit.github.io/wzry-power-calc/rankline.json';
+        const RANK_LINE_SNAPSHOT_TTL = 30 * 60 * 1000;    // 快照内存缓存 30 分钟
+        const RANK_LINE_SNAPSHOT_TIMEOUT = 5000;          // 快照请求超时（失败不报错，只是回退实时接口）
+        const RANK_LINE_SNAPSHOT_KEY = 'wzry_rankline_snapshot_v1'; // 快照本地缓存（离线/接口抖动兜底）
 
         let rankLineActiveZone = 'aqq';
         let rankLineState = { hero: '', seq: 0, zones: {}, inflight: {} };
+        let rankLineSnapshotState = { loadedAt: 0, data: null, pending: null };
 
         function rkEscapeHtml(v) {
             return String(v == null ? '' : v)
@@ -10055,6 +10572,55 @@
             if (!m) return null;
             const t = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
             return isFinite(t) ? t : null;
+        }
+
+        // 定榜周期：王者每周一 05:00 定榜。根据采集时间找出它所属的那个「周一 05:00」结算点，
+        // 返回该周期的结算日、下次定榜时间，以及当前时间是否仍处在它的有效期内。
+        function rankLineSettleCycle(updateTimeStr, now) {
+            const ts = parseRankLineUpdateTime(updateTimeStr);
+            const nowTs = (now == null) ? Date.now() : Number(now);
+            if (ts == null) return null;
+            const d = new Date(ts);
+            const back = (d.getDay() + 6) % 7;          // 周一=0 … 周日=6
+            let settle = new Date(d.getFullYear(), d.getMonth(), d.getDate() - back, 5, 0, 0, 0).getTime();
+            if (settle > ts) settle -= 7 * 86400000;     // 周一 05:00 之前采集的，算上一个周期
+            const nextAt = settle + 7 * 86400000;
+            const s = new Date(settle), n = new Date(nextAt);
+            const fmt = function (dt) { return ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2); };
+            return { settleAt: settle, nextSettleAt: nextAt, settleLabel: fmt(s), nextLabel: fmt(n), inCycle: nowTs >= settle && nowTs < nextAt };
+        }
+
+        // 快照地址：同源 GitHub Pages 页面直接取同目录 rankline.json，其余（OSS 页/本地文件）取绝对地址
+        function rkGetSnapshotUrl(hostname) {
+            const host = String(hostname || (typeof location !== 'undefined' ? location.hostname : '') || '');
+            if (/(^|\.)github\.io$/i.test(host)) return './rankline.json';
+            return RANK_LINE_SNAPSHOT_URL;
+        }
+
+        // 把快照里压缩的一条记录 [国标, 省名, 省线, 市名, 市线, 区名, 区线, 采集时间] 还原成标准结构
+        function rkParseSnapshotZone(arr, zoneKey) {
+            if (!Array.isArray(arr) || arr.length < 8) return null;
+            return normalizeRankLineData({
+                guobiao: arr[0], province: arr[1], provincePower: arr[2], city: arr[3], cityPower: arr[4], area: arr[5], areaPower: arr[6], updatetime: arr[7]
+            }, zoneKey || '');
+        }
+
+        // 从快照里查某英雄某区服的数据；查不到返回 null（由调用方回退实时接口）
+        function rkSnapshotLookup(snap, heroName, zoneKey) {
+            if (!snap || !snap.heroes || !heroName) return null;
+            const h = snap.heroes[heroName];
+            if (!h) return null;
+            const data = rkParseSnapshotZone(h[zoneKey], zoneKey);
+            if (!data) return null;
+            data.hero = heroName;
+            return data;
+        }
+
+        function rkFormatSnapshotTime(ms) {
+            const n = Number(ms);
+            if (!isFinite(n) || n <= 0) return '';
+            const dt = new Date(n);
+            return ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2) + ' ' + ('0' + dt.getHours()).slice(-2) + ':' + ('0' + dt.getMinutes()).slice(-2);
         }
 
         // 采集时间新鲜度：fresh（≤1 天）/ recent（2-3 天）/ stale（超过 3 天，提示可能滞后）/ unknown
@@ -10176,10 +10742,12 @@
             return { entries: {} };
         }
 
-        function saveRankLineCacheEntry(heroName, zoneKey, data) {
+        function saveRankLineCacheEntry(heroName, zoneKey, data, meta) {
             try {
                 const cache = getRankLineCache();
-                cache.entries[heroName + '|' + zoneKey] = { data: data, ts: Date.now() };
+                const entry = { data: data, ts: Date.now() };
+                if (meta && meta.snapshotAt) entry.snapAt = meta.snapshotAt;   // 标记这条来自后端快照
+                cache.entries[heroName + '|' + zoneKey] = entry;
                 const keys = Object.keys(cache.entries);
                 if (keys.length > RANK_LINE_CACHE_MAX) {
                     keys.sort(function (a, b) { return (cache.entries[a].ts || 0) - (cache.entries[b].ts || 0); });
@@ -10250,6 +10818,51 @@
                 if (!RANK_LINE_API_FALLBACK) throw err;
                 return rkFetchJsonWithRetry(RANK_LINE_API_FALLBACK + qs, RANK_LINE_TIMEOUT, 1);
             });
+        }
+
+        function rkReadSnapshotLocal() {
+            try {
+                const raw = localStorage.getItem(RANK_LINE_SNAPSHOT_KEY);
+                if (!raw) return null;
+                const obj = JSON.parse(raw);
+                if (obj && obj.generatedAtMs && obj.heroes && (Date.now() - obj.generatedAtMs) < 7 * 86400000) return obj;
+            } catch (e) {}
+            return null;
+        }
+
+        function rkWriteSnapshotLocal(snap) {
+            try { localStorage.setItem(RANK_LINE_SNAPSHOT_KEY, JSON.stringify(snap)); } catch (e) {}
+        }
+
+        // 拉取轻量后端定时抓取的 rankline.json。永不 reject：网络失败时退回本地缓存快照，再没有就返回 null。
+        // 同一时刻只发一个请求（多个入口同时触发会复用同一个 Promise）。
+        function loadRankLineSnapshot(force) {
+            const now = Date.now();
+            if (!force && rankLineSnapshotState.data && (now - rankLineSnapshotState.loadedAt) < RANK_LINE_SNAPSHOT_TTL) {
+                return Promise.resolve(rankLineSnapshotState.data);
+            }
+            if (rankLineSnapshotState.pending) return rankLineSnapshotState.pending;
+            const url = rkGetSnapshotUrl() + (force ? ('?_=' + now) : '');
+            rankLineSnapshotState.pending = rkFetchJson(url, RANK_LINE_SNAPSHOT_TIMEOUT).then(function (snap) {
+                if (!snap || snap.schema !== 1 || !snap.heroes || typeof snap.heroes !== 'object') {
+                    throw { kind: 'server', message: '快照格式异常' };
+                }
+                rankLineSnapshotState.data = snap;
+                rankLineSnapshotState.loadedAt = Date.now();
+                rkWriteSnapshotLocal(snap);
+                return snap;
+            }).catch(function () {
+                const local = rkReadSnapshotLocal();
+                if (local) {
+                    rankLineSnapshotState.data = local;
+                    rankLineSnapshotState.loadedAt = Date.now() - RANK_LINE_SNAPSHOT_TTL + 60000;   // 本地兜底：1 分钟后再试网络
+                }
+                return local || rankLineSnapshotState.data || null;
+            }).then(function (snap) {
+                rankLineSnapshotState.pending = null;
+                return snap;
+            });
+            return rankLineSnapshotState.pending;
         }
 
         function getRankLineZoneMeta(key) {
@@ -10354,18 +10967,28 @@
                     + '<div class="rankline-note">' + rkEscapeHtml(t.note) + '</div>'
                     + '</div>';
             });
-            // 数据可信度信息条：采集时间 + 新鲜度 + 数值体检结果 + 刷新状态
+            // 数据可信度信息条：采集时间 + 来源 + 定榜周期 + 数值体检结果 + 刷新状态
             const fresh = rankLineFreshness(d.updateTime, Date.now());
+            const cyc = rankLineSettleCycle(d.updateTime, Date.now());
             const check = st.check || validateRankLineData(d);
             let tags = '';
             if (check.ok) tags += '<span class="rankline-verify ok" data-verify="pass">✓ 数值校验通过</span>';
             else tags += '<span class="rankline-verify warn" data-verify="fail">⚠ ' + rkEscapeHtml(check.issues[0] || '数据异常') + '</span>';
-            if (fresh.level === 'stale') tags += '<span class="rankline-verify warn" data-verify="stale">⏳ 采集较早，可能滞后</span>';
+            if (cyc) {
+                if (cyc.inCycle) tags += '<span class="rankline-verify ok" data-verify="cycle">📅 属 ' + cyc.settleLabel + ' 定榜周期 · ' + cyc.nextLabel + ' 05:00 前有效</span>';
+                else tags += '<span class="rankline-verify warn" data-verify="stale">⏳ 已过 ' + cyc.nextLabel + ' 定榜，可能不是最新一期</span>';
+            } else if (fresh.level === 'stale') {
+                tags += '<span class="rankline-verify warn" data-verify="stale">⏳ 采集较早，可能滞后</span>';
+            }
             if (st.refreshError) tags += '<span class="rankline-verify warn" data-verify="refresh">⚠ 刷新失败，显示上次缓存</span>';
+            let srcLabel = '';
+            if (st.fromSnapshot) srcLabel = ' · 后端快照' + (st.snapshotAt ? ' ' + rkFormatSnapshotTime(st.snapshotAt) + ' 抓取' : '');
+            else if (st.fromCache) srcLabel = ' · 本地缓存';
+            const sourceKind = st.fromSnapshot ? 'snapshot' : (st.fromCache ? 'cache' : 'live');
             html += '<div class="rankline-meta">'
-                + '<span class="rankline-meta-time">采集于 ' + rkEscapeHtml(rkFormatUpdateTime(d.updateTime))
+                + '<span class="rankline-meta-time" data-source="' + sourceKind + '">采集于 ' + rkEscapeHtml(rkFormatUpdateTime(d.updateTime))
                 + ((fresh.days != null && fresh.days > 0) ? '（' + rkEscapeHtml(fresh.text) + '）' : '')
-                + (st.fromCache ? ' · 本地缓存' : '') + '</span>'
+                + srcLabel + '</span>'
                 + '<span class="rankline-meta-tags">' + tags + '</span>'
                 + '</div>';
             body.innerHTML = html;
@@ -10486,7 +11109,11 @@
                 if (!st) {
                     const c = cache.entries[heroName + '|' + z.key];
                     if (c && c.data) {
-                        st = { status: 'ok', data: c.data, fetchedAt: c.ts || 0, fromCache: true, stale: (now - (c.ts || 0)) >= RANK_LINE_CACHE_TTL, check: validateRankLineData(c.data) };
+                        st = {
+                            status: 'ok', data: c.data, fetchedAt: c.ts || 0, fromCache: true,
+                            fromSnapshot: !!c.snapAt, snapshotAt: c.snapAt || 0,
+                            stale: (now - (c.ts || 0)) >= RANK_LINE_CACHE_TTL, check: validateRankLineData(c.data)
+                        };
                     } else {
                         st = { status: 'loading' };
                     }
@@ -10527,38 +11154,70 @@
                 return;
             }
 
-            pending.forEach(function (key) {
-                rkFetchRankLine(heroName, key, now).then(function (json) {
-                    if (rankLineState.seq !== seq || rankLineState.hero !== heroName) return;
-                    delete rankLineState.inflight[key];
-                    const st = rankLineState.zones[key];
-                    if (json && json.code === 200 && json.data) {
-                        const data = normalizeRankLineData(json.data, key);
-                        rankLineState.zones[key] = { status: 'ok', data: data, fetchedAt: Date.now(), fromCache: false, check: validateRankLineData(data) };
-                        saveRankLineCacheEntry(heroName, key, data);
-                    } else if (json && json.code === 400) {
-                        rankLineState.zones[key] = { status: 'notfound' };
-                    } else if (st && st.status === 'ok') {
-                        st.refreshError = true;
-                    } else {
-                        rankLineState.zones[key] = { status: 'error', kind: 'server', message: (json && json.msg) || '接口返回异常' };
-                    }
-                }, function (err) {
-                    if (rankLineState.seq !== seq || rankLineState.hero !== heroName) return;
-                    delete rankLineState.inflight[key];
-                    const st = rankLineState.zones[key];
-                    if (st && st.status === 'ok') {
-                        st.refreshError = true;
-                    } else {
-                        rankLineState.zones[key] = { status: 'error', kind: (err && err.kind) || 'network', message: (err && err.message) || '网络错误' };
-                    }
-                }).then(function () {
-                    if (rankLineState.seq !== seq || rankLineState.hero !== heroName) return;
-                    renderRankLineTabs();
-                    renderRankLineBody();
-                    refreshRankLineCompare();
-                    updateRankLineRefreshBtn();
+            // 实时接口查询（手动刷新始终走这里；快照没覆盖到的英雄/区服也回退到这里）
+            function liveFetch(keys) {
+                keys.forEach(function (key) {
+                    rkFetchRankLine(heroName, key, now).then(function (json) {
+                        if (rankLineState.seq !== seq || rankLineState.hero !== heroName) return;
+                        delete rankLineState.inflight[key];
+                        const st = rankLineState.zones[key];
+                        if (json && json.code === 200 && json.data) {
+                            const data = normalizeRankLineData(json.data, key);
+                            rankLineState.zones[key] = { status: 'ok', data: data, fetchedAt: Date.now(), fromCache: false, check: validateRankLineData(data) };
+                            saveRankLineCacheEntry(heroName, key, data);
+                        } else if (json && json.code === 400) {
+                            rankLineState.zones[key] = { status: 'notfound' };
+                        } else if (st && st.status === 'ok') {
+                            st.refreshError = true;
+                        } else {
+                            rankLineState.zones[key] = { status: 'error', kind: 'server', message: (json && json.msg) || '接口返回异常' };
+                        }
+                    }, function (err) {
+                        if (rankLineState.seq !== seq || rankLineState.hero !== heroName) return;
+                        delete rankLineState.inflight[key];
+                        const st = rankLineState.zones[key];
+                        if (st && st.status === 'ok') {
+                            st.refreshError = true;
+                        } else {
+                            rankLineState.zones[key] = { status: 'error', kind: (err && err.kind) || 'network', message: (err && err.message) || '网络错误' };
+                        }
+                    }).then(function () {
+                        if (rankLineState.seq !== seq || rankLineState.hero !== heroName) return;
+                        renderRankLineTabs();
+                        renderRankLineBody();
+                        refreshRankLineCompare();
+                        updateRankLineRefreshBtn();
+                    });
                 });
+            }
+
+            // 手动刷新：每次都直接打实时接口拿最新值
+            if (force) { liveFetch(pending); return; }
+
+            // 首次取数：先问轻量后端定时抓取的静态快照（rankline.json），命中就直接用，少打上游、避开接口抖动；
+            // 快照里没有这个英雄/区服（新英雄、暂未收录等）再回退实时接口。
+            loadRankLineSnapshot(false).then(function (snap) {
+                if (rankLineState.seq !== seq || rankLineState.hero !== heroName) return;
+                const still = [];
+                pending.forEach(function (key) {
+                    const rec = rkSnapshotLookup(snap, heroName, key);
+                    if (rec) {
+                        delete rankLineState.inflight[key];
+                        const snapAt = (snap && snap.generatedAtMs) || 0;
+                        rankLineState.zones[key] = {
+                            status: 'ok', data: rec, fetchedAt: Date.now(), fromCache: false, fromSnapshot: true,
+                            snapshotAt: snapAt, check: validateRankLineData(rec)
+                        };
+                        saveRankLineCacheEntry(heroName, key, rec, { snapshotAt: snapAt });
+                    } else {
+                        still.push(key);
+                    }
+                });
+                renderRankLineTabs();
+                renderRankLineBody();
+                refreshRankLineCompare();
+                updateRankLineRefreshBtn();
+                if (still.length) liveFetch(still);
             });
         }
 
@@ -10569,8 +11228,8 @@
             // 请将这个地址替换为你自己的版本信息文件地址
             versionUrl: './version.json',
             // 当前版本
-            currentVersion: '6.2-v1',
-            currentVersionName: 'v6.2-v1'
+            currentVersion: '6.3-v1',
+            currentVersionName: 'v6.3-v1'
         };
         
         // 最新版本信息缓存
