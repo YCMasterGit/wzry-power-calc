@@ -8,11 +8,23 @@
     <meta name="format-detection" content="telephone=no">
     <meta name="msapplication-tap-highlight" content="no">
     <title>王者荣耀S45赛季战力计算器</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#16224a">
     <script>
     // 版本号（放在文件开头供APP读取判断是否需要更新）
     var __APP_VERSION__ = {
-        currentVersion: '5.3-v14'
+        currentVersion: '5.4-v1'
     };
+    </script>
+    <script>
+    // PWA：仅 http(s) 环境注册 Service Worker；file://（APK 套壳/本地双击）静默降级
+    (function () {
+        if (location.protocol.indexOf('http') !== 0) return;
+        if (!('serviceWorker' in navigator)) return;
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('sw.js').catch(function () { /* 离线环境不影响使用 */ });
+        });
+    })();
     </script>
     <style>
         * {
@@ -172,6 +184,20 @@
             filter: brightness(0.95);
             box-shadow: 0 2px 10px rgba(255, 215, 0, 0.3);
         }
+
+        .share-btn {
+            width: 100%;
+            padding: 13px;
+            background: linear-gradient(45deg, rgba(0, 170, 255, 0.9), rgba(0, 120, 220, 0.9));
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .share-btn:active { filter: brightness(0.9); }
         
         .btn-ripple {
             position: relative;
@@ -207,6 +233,18 @@
             font-size: 20px;
             font-weight: bold;
             margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .data-source-tag {
+            margin: -6px 0 14px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 11px;
+            line-height: 1.5;
+            color: rgba(255, 255, 255, 0.55);
             text-align: center;
         }
         
@@ -889,6 +927,63 @@
         
         .sidebar-close:hover {
             color: #fff;
+        }
+
+        /* 数据管理区块 */
+        .data-manager {
+            flex-shrink: 0;
+            padding: 12px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .data-manager-title {
+            font-size: 13px;
+            font-weight: bold;
+            color: #eee;
+            margin-bottom: 8px;
+        }
+        .storage-meter-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 5px;
+        }
+        .storage-meter-bar {
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+        }
+        .storage-meter-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 3px;
+            background: #4caf50;
+            transition: width 0.3s ease, background 0.3s ease;
+        }
+        .storage-meter-fill.warn { background: #ff9800; }
+        .storage-meter-fill.danger { background: #f44336; }
+        .storage-meter-hint {
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.4);
+            margin-top: 5px;
+            line-height: 1.4;
+        }
+        .data-manager-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .data-manager-btn {
+            flex: 1;
+            padding: 8px 4px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 215, 0, 0.35);
+            background: rgba(255, 215, 0, 0.08);
+            color: #ffd700;
+            font-size: 12px;
+            cursor: pointer;
         }
         
         .sidebar-section {
@@ -1612,6 +1707,69 @@
         }
 
         /* ========== 规划详情弹窗 ========== */
+        /* 战力分享图弹窗 */
+        .share-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.78);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 11000;
+            backdrop-filter: blur(5px);
+        }
+        .share-modal.show { display: flex; }
+        .share-modal-content {
+            position: relative;
+            width: 92%;
+            max-width: 380px;
+            max-height: 92vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .share-modal-close {
+            position: absolute;
+            top: -34px;
+            right: 0;
+            color: #fff;
+            font-size: 26px;
+            cursor: pointer;
+            padding: 4px;
+        }
+        .share-modal-title {
+            color: #ffd700;
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .share-canvas-wrap {
+            overflow: auto;
+            max-height: 72vh;
+            border-radius: 10px;
+        }
+        #shareCanvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            border-radius: 10px;
+        }
+        .share-modal-actions { width: 100%; margin-top: 12px; }
+        .share-save-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #ffd700, #ff8c00);
+            color: #1a1a2e;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
         .plan-detail-modal {
             position: fixed;
             top: 0;
@@ -2479,11 +2637,43 @@
         </div>
     </div>
 
-    <!-- 侧边栏 -->
+    <!-- 战力分享图弹窗 -->
+    <div id="shareModal" class="share-modal" onclick="closeShareCard(event)">
+        <div class="share-modal-content" onclick="event.stopPropagation()">
+            <span class="share-modal-close" onclick="closeShareCard()">×</span>
+            <div class="share-modal-title">战力分享图</div>
+            <div class="share-canvas-wrap">
+                <canvas id="shareCanvas" width="750" height="1334"></canvas>
+            </div>
+            <div class="share-modal-actions">
+                <button type="button" class="share-save-btn" onclick="saveShareImage()">💾 保存图片</button>
+            </div>
+        </div>
+    </div>
     <div id="sidebar" class="sidebar">
         <div class="sidebar-header">
             <h3>📊 历史记录</h3>
             <button id="sidebarClose" class="sidebar-close">✕</button>
+        </div>
+
+        <!-- 数据管理：备份导出/导入 + 容量预警 -->
+        <div class="data-manager">
+            <div class="data-manager-title">🗄️ 数据管理</div>
+            <div class="storage-meter">
+                <div class="storage-meter-info">
+                    <span>本地存储占用</span>
+                    <span id="storageUsageText">计算中...</span>
+                </div>
+                <div class="storage-meter-bar">
+                    <div class="storage-meter-fill" id="storageMeterFill"></div>
+                </div>
+                <div class="storage-meter-hint" id="storageMeterHint">清缓存或卸载前建议先导出备份</div>
+            </div>
+            <div class="data-manager-actions">
+                <button type="button" class="data-manager-btn" onclick="exportBackup()">📤 导出备份</button>
+                <button type="button" class="data-manager-btn" onclick="triggerImportBackup()">📥 导入恢复</button>
+            </div>
+            <input type="file" id="backupFileInput" accept=".json,application/json" style="display:none;" onchange="importBackup(event)">
         </div>
         
         <!-- 战力计算记录 -->
@@ -2664,7 +2854,7 @@
     </div>
     
     <div class="container">
-        <h1>⚔️ 王者荣耀<span id="seasonTitleLabel">S45</span>战力计算器 <span id="versionDisplay" style="font-size: 14px; color: #ffd700; opacity: 0.8; margin-left: 8px; display: inline-block; white-space: nowrap;">v5.3-v14</span></h1>
+        <h1>⚔️ 王者荣耀<span id="seasonTitleLabel">S45</span>战力计算器 <span id="versionDisplay" style="font-size: 14px; color: #ffd700; opacity: 0.8; margin-left: 8px; display: inline-block; white-space: nowrap;">v5.4-v1</span></h1>
 
         <!-- 赛季数据切换 -->
         <div class="season-switch" id="seasonSwitch">
@@ -2828,6 +3018,7 @@
 
         <div class="result-box" id="resultBox" style="display: none;" aria-live="polite">
             <div class="result-title">计算结果</div>
+            <div class="data-source-tag" id="dataSourceTag"></div>
             <div id="challengeWarning" class="warning-tip" style="display:none;margin-bottom:12px;padding:10px 12px;background:rgba(255,165,0,0.15);border-left:3px solid #ffa500;border-radius:4px;font-size:13px;color:#ffd700;"></div>
 
             <div class="power-hero">
@@ -2928,6 +3119,7 @@
         </div>
 
         <button class="calculate-btn" id="saveResultBtn" onclick="saveCalculation()">💾 保存本次结果到历史记录</button>
+        <button class="share-btn" id="shareCardBtn" onclick="openShareCard()">🖼️ 生成战力分享图</button>
 
         <details class="collapse-section">
             <summary class="collapse-summary">📌 <span id="rulesSeasonLabel">S45</span>赛季规则说明（点击展开）</summary>
@@ -3416,6 +3608,13 @@
             if (tab46) { tab46.classList.toggle('active', is46); tab46.setAttribute('aria-selected', String(is46)); }
             const ruleNote = document.getElementById('s46RulesNote');
             if (ruleNote) ruleNote.style.display = is46 ? 'block' : 'none';
+            const sourceTag = document.getElementById('dataSourceTag');
+            if (sourceTag) {
+                const season = getActiveSeason();
+                sourceTag.textContent = '数据口径：' + season.seasonName + '（' + season.status + '）｜'
+                    + season.formulaNote + '｜数据更新于 ' + season.dataUpdatedAt
+                    + '｜3000 分以上系数为规律外推推测值';
+            }
         }
 
         function resetToDefaultHero() {
@@ -3638,6 +3837,8 @@
                 // 没有保存的英雄时，也确保默认标签UI正确
                 updateHeroTabUI(currentHeroTab);
             }
+            // 首次加载即渲染当前职业网格，保证面板打开前数据已就绪
+            renderHeroGrid(currentHeroTab);
         }
         
         // 更新职业标签的UI选中状态（确保变量和UI一致）
@@ -3665,137 +3866,195 @@
         // 王者荣耀S45赛季精确系数对照表
         // 1200-3000: 从官方净胜场积分表提取
         // 3001-3600: 基于2700-3000的增长规律线性外推（标注为"推测"）
-        const preciseCoefficientData = [
-            { score: 1200, coef: 1.000 },
-            { score: 1250, coef: 1.018 },
-            { score: 1300, coef: 1.041 },
-            { score: 1350, coef: 1.068 },
-            { score: 1400, coef: 1.100 },
-            { score: 1450, coef: 1.137 },
-            { score: 1500, coef: 1.179 },
-            { score: 1550, coef: 1.225 },
-            { score: 1600, coef: 1.276 },
-            { score: 1650, coef: 1.331 },
-            { score: 1700, coef: 1.391 },
-            { score: 1750, coef: 1.456 },
-            { score: 1800, coef: 1.526 },
-            { score: 1833, coef: 1.574 },
-            { score: 1866, coef: 1.625 },
-            { score: 1900, coef: 1.679 },
-            { score: 1933, coef: 1.734 },
-            { score: 1966, coef: 1.791 },
-            { score: 2000, coef: 1.851 },
-            { score: 2033, coef: 1.912 },
-            { score: 2066, coef: 1.975 },
-            { score: 2100, coef: 2.042 },
-            { score: 2133, coef: 2.109 },
-            { score: 2166, coef: 2.178 },
-            { score: 2200, coef: 2.252 },
-            { score: 2233, coef: 2.325 },
-            { score: 2266, coef: 2.400 },
-            { score: 2300, coef: 2.480 },
-            { score: 2333, coef: 2.560 },
-            { score: 2366, coef: 2.641 },
-            { score: 2400, coef: 2.727 },
-            { score: 2433, coef: 2.813 },
-            { score: 2466, coef: 2.901 },
-            { score: 2500, coef: 2.993 },
-            { score: 2533, coef: 3.085 },
-            { score: 2566, coef: 3.179 },
-            { score: 2600, coef: 3.278 },
-            { score: 2633, coef: 3.376 },
-            { score: 2666, coef: 3.476 },
-            { score: 2700, coef: 3.581 },
-            { score: 2733, coef: 3.686 },
-            { score: 2766, coef: 3.793 },
-            { score: 2800, coef: 3.904 },
-            { score: 2833, coef: 4.016 },
-            { score: 2866, coef: 4.129 },
-            { score: 2900, coef: 4.247 },
-            { score: 2933, coef: 4.365 },
-            { score: 2966, coef: 4.485 },
-            { score: 3000, coef: 4.610 },
-            // 以下为推测值（基于2700-3000的增长规律外推）
-            { score: 3033, coef: 4.735 },
-            { score: 3066, coef: 4.863 },
-            { score: 3100, coef: 4.993 },
-            { score: 3133, coef: 5.126 },
-            { score: 3166, coef: 5.260 },
-            { score: 3200, coef: 5.396 },
-            { score: 3233, coef: 5.536 },
-            { score: 3266, coef: 5.677 },
-            { score: 3300, coef: 5.819 },
-            { score: 3333, coef: 5.966 },
-            { score: 3366, coef: 6.113 },
-            { score: 3400, coef: 6.262 },
-            { score: 3433, coef: 6.415 },
-            { score: 3466, coef: 6.569 },
-            { score: 3500, coef: 6.725 },
-            { score: 3533, coef: 6.883 },
-            { score: 3566, coef: 7.043 },
-            { score: 3600, coef: 7.206 }
-        ];
-
-        // 净胜场要求表：每个分段对应到下一分段的区间所需净胜场数
-        // 1200-1799每100分需2场，1800-2399每100分需3场，2400及以上每100分需4场（S43赛季调整）
-        const winsRequirement = {
-            1200: 2, 1300: 2, 1400: 2, 1500: 2,
-            1600: 2, 1700: 2, 1800: 3, 1900: 3,
-            2000: 3, 2100: 3, 2200: 3, 2300: 3,
-            2400: 4, 2500: 4, 2600: 4, 2700: 4,
-            2800: 4, 2900: 4, 3000: 4, 3100: 4,
-            3200: 4, 3300: 4, 3400: 4, 3500: 4
+        // ============================================================
+        // 赛季数据包：计算逻辑与赛季数据分离，换赛季只换数据、不改逻辑
+        // S45 为正式服口径；S46 前瞻数值沿用 S45，待 12/29 正式服核对
+        // ============================================================
+        const S45_RULES = {
+            id: 'S45',
+            seasonName: 'S45「月照长安」',
+            status: '正式服',
+            startDate: '2026-09-23',
+            dataUpdatedAt: '2026-12-25',
+            formulaNote: '官方规则 + 实测校准',
+            minPeakScore: 1200,
+            maxPeakScore: 3600,
+            estimateAbove: 3000,        // 超过该分数的系数为规律外推推测值
+            maxBaseScore: 6100,
+            maxChallengeWins: 12,
+            // 巅峰分 → 巅峰系数（相邻节点间线性插值）
+            coefficientTable: [
+                { score: 1200, coef: 1.000 },
+                { score: 1250, coef: 1.018 },
+                { score: 1300, coef: 1.041 },
+                { score: 1350, coef: 1.068 },
+                { score: 1400, coef: 1.100 },
+                { score: 1450, coef: 1.137 },
+                { score: 1500, coef: 1.179 },
+                { score: 1550, coef: 1.225 },
+                { score: 1600, coef: 1.276 },
+                { score: 1650, coef: 1.331 },
+                { score: 1700, coef: 1.391 },
+                { score: 1750, coef: 1.456 },
+                { score: 1800, coef: 1.526 },
+                { score: 1833, coef: 1.574 },
+                { score: 1866, coef: 1.625 },
+                { score: 1900, coef: 1.679 },
+                { score: 1933, coef: 1.734 },
+                { score: 1966, coef: 1.791 },
+                { score: 2000, coef: 1.851 },
+                { score: 2033, coef: 1.912 },
+                { score: 2066, coef: 1.975 },
+                { score: 2100, coef: 2.042 },
+                { score: 2133, coef: 2.109 },
+                { score: 2166, coef: 2.178 },
+                { score: 2200, coef: 2.252 },
+                { score: 2233, coef: 2.325 },
+                { score: 2266, coef: 2.400 },
+                { score: 2300, coef: 2.480 },
+                { score: 2333, coef: 2.560 },
+                { score: 2366, coef: 2.641 },
+                { score: 2400, coef: 2.727 },
+                { score: 2433, coef: 2.813 },
+                { score: 2466, coef: 2.901 },
+                { score: 2500, coef: 2.993 },
+                { score: 2533, coef: 3.085 },
+                { score: 2566, coef: 3.179 },
+                { score: 2600, coef: 3.278 },
+                { score: 2633, coef: 3.376 },
+                { score: 2666, coef: 3.476 },
+                { score: 2700, coef: 3.581 },
+                { score: 2733, coef: 3.686 },
+                { score: 2766, coef: 3.793 },
+                { score: 2800, coef: 3.904 },
+                { score: 2833, coef: 4.016 },
+                { score: 2866, coef: 4.129 },
+                { score: 2900, coef: 4.247 },
+                { score: 2933, coef: 4.365 },
+                { score: 2966, coef: 4.485 },
+                { score: 3000, coef: 4.610 },
+                // 以下为推测值（基于 2700-3000 的增长规律外推）
+                { score: 3033, coef: 4.735 },
+                { score: 3066, coef: 4.863 },
+                { score: 3100, coef: 4.993 },
+                { score: 3133, coef: 5.126 },
+                { score: 3166, coef: 5.260 },
+                { score: 3200, coef: 5.396 },
+                { score: 3233, coef: 5.536 },
+                { score: 3266, coef: 5.677 },
+                { score: 3300, coef: 5.819 },
+                { score: 3333, coef: 5.966 },
+                { score: 3366, coef: 6.113 },
+                { score: 3400, coef: 6.262 },
+                { score: 3433, coef: 6.415 },
+                { score: 3466, coef: 6.569 },
+                { score: 3500, coef: 6.725 },
+                { score: 3533, coef: 6.883 },
+                { score: 3566, coef: 7.043 },
+                { score: 3600, coef: 7.206 }
+            ],
+            // 净胜场要求表：每个分段到下一分段所需净胜场数
+            // 1200-1799 每 100 分需 2 场，1800-2399 需 3 场，2400 及以上需 4 场
+            winsRequirement: {
+                1200: 2, 1300: 2, 1400: 2, 1500: 2,
+                1600: 2, 1700: 2, 1800: 3, 1900: 3,
+                2000: 3, 2100: 3, 2200: 3, 2300: 3,
+                2400: 4, 2500: 4, 2600: 4, 2700: 4,
+                2800: 4, 2900: 4, 3000: 4, 3100: 4,
+                3200: 4, 3300: 4, 3400: 4, 3500: 4
+            },
+            // 巅峰分 → 表现分上限：1200→5500，每 100 分 +150，1600 及以上 6100
+            peakCap: { minScore: 1200, minCap: 5500, fullAt: 1600, fullCap: 6100, step: 100, increment: 150 },
+            // 王者星数 → 表现分上限档位
+            kingRankCaps: [
+                { below: 10, cap: 5350 },
+                { below: 20, cap: 5500 },
+                { below: 30, cap: 5650 },
+                { below: 40, cap: 5800 },
+                { below: 50, cap: 5950 },
+                { below: Infinity, cap: 6100 }
+            ],
+            // 挑战赛每胜额外系数：按初始巅峰分节点取值
+            challengeBonus: {
+                nodes: [
+                    { below: 1500, bonus: 0.008 },
+                    { below: 1800, bonus: 0.010 },
+                    { below: 2000, bonus: 0.012 }
+                ],
+                highStart: 2000, highBase: 0.014, highStep: 100, highIncrement: 0.002
+            }
         };
 
-        // 根据巅峰分获取精确系数
-        // 核心逻辑：找到相邻的两个净胜场积分点，在两点之间做线性插值
+        // S46 前瞻：截至 2026-12-24 抢先服公告未调整战力公式，数据项共享 S45 口径；
+        // 12/29 正式服核对若有差异，将对应字段替换为 S46 独立副本即可，无需改动计算函数。
+        const S46_RULES = {
+            ...S45_RULES,
+            id: 'S46',
+            seasonName: 'S46「八方大吉」',
+            status: '前瞻（公式沿用 S45，待 12/29 正式服核对）',
+            startDate: '2026-12-29',
+            dataUpdatedAt: '2026-12-25',
+            formulaNote: '沿用 S45 口径，正式服上线后复核'
+        };
+
+        const SEASON_DATA = { S45: S45_RULES, S46: S46_RULES };
+
+        // 取当前生效赛季数据包
+        function getActiveSeason() {
+            return SEASON_DATA[currentSeasonMode] || SEASON_DATA.S45;
+        }
+
+        // 取指定分段的净胜场要求（含历史兜底逻辑）
+        function getRequiredWinsForSegment(segment) {
+            const season = getActiveSeason();
+            return season.winsRequirement[segment]
+                || (segment >= 2400 ? 4 : segment >= 1800 ? 3 : 2);
+        }
+
+        // 根据巅峰分获取精确系数：相邻节点之间线性插值
         function getPreciseCoefficient(peakScore) {
-            if (peakScore <= 1200) return 1.000;
-            if (peakScore >= 3600) return 7.206;
+            const season = getActiveSeason();
+            const table = season.coefficientTable;
+            if (peakScore <= season.minPeakScore) return table[0].coef;
+            if (peakScore >= season.maxPeakScore) return table[table.length - 1].coef;
 
-            // 找到上下边界
-            let lowerPoint = preciseCoefficientData[0];
-            let upperPoint = preciseCoefficientData[preciseCoefficientData.length - 1];
+            let lowerPoint = table[0];
+            let upperPoint = table[table.length - 1];
 
-            for (let i = 0; i < preciseCoefficientData.length; i++) {
-                if (preciseCoefficientData[i].score <= peakScore) {
-                    lowerPoint = preciseCoefficientData[i];
-                    if (i + 1 < preciseCoefficientData.length) {
-                        upperPoint = preciseCoefficientData[i + 1];
+            for (let i = 0; i < table.length; i++) {
+                if (table[i].score <= peakScore) {
+                    lowerPoint = table[i];
+                    if (i + 1 < table.length) {
+                        upperPoint = table[i + 1];
                     } else {
-                        upperPoint = preciseCoefficientData[i];
+                        upperPoint = table[i];
                     }
                 }
             }
 
-            // 命中精确点
             if (lowerPoint.score === peakScore) {
                 return lowerPoint.coef;
             }
 
-            // 在两个相邻净胜场积分点之间做线性插值
-            // 例如1824介于1800(152.6%)和1833(157.4%)之间
             const ratio = (peakScore - lowerPoint.score) / (upperPoint.score - lowerPoint.score);
             return lowerPoint.coef + (upperPoint.coef - lowerPoint.coef) * ratio;
         }
 
-        // 根据巅峰分数计算对应的表现分上限
-        // 1200→5500, 1300→5650, 1400→5800, 1500→5950, 1600+→6100
-        // 每100分增加150
+        // 根据巅峰分计算对应的表现分上限
         function getPeakCap(peakScore) {
-            if (peakScore <= 1200) return 5500;
-            if (peakScore >= 1600) return 6100;
-            return 5500 + Math.floor((peakScore - 1200) / 100) * 150;
+            const cfg = getActiveSeason().peakCap;
+            if (peakScore <= cfg.minScore) return cfg.minCap;
+            if (peakScore >= cfg.fullAt) return cfg.fullCap;
+            return cfg.minCap + Math.floor((peakScore - cfg.minScore) / cfg.step) * cfg.increment;
         }
 
-        // 根据巅峰分数计算挑战赛每胜的额外系数
-        // 按整百节点划分：1200-1499 → 0.8%，1500-1799 → 1.0%，1800-1999 → 1.2%，2000+ → 1.4%起每100分+0.2%
+        // 根据巅峰分计算挑战赛每胜的额外系数
         function getChallengePerWinBonus(peakScore) {
-            if (peakScore < 1500) return 0.008;    // 0-1499: 每胜0.8%
-            if (peakScore < 1800) return 0.010;    // 1500-1799: 每胜1.0%
-            if (peakScore < 2000) return 0.012;    // 1800-1999: 每胜1.2%
-            // 2000及以上: 1.4%起步，每100分再+0.2%
-            return 0.014 + Math.floor((peakScore - 2000) / 100) * 0.002;
+            const cfg = getActiveSeason().challengeBonus;
+            for (let i = 0; i < cfg.nodes.length; i++) {
+                if (peakScore < cfg.nodes[i].below) return cfg.nodes[i].bonus;
+            }
+            return cfg.highBase + Math.floor((peakScore - cfg.highStart) / cfg.highStep) * cfg.highIncrement;
         }
 
         // ========== 新增：Toast提示系统 ==========
@@ -4158,7 +4417,7 @@
             }
             
             const segment = parseInt(select.value);
-            const maxWins = winsRequirement[segment] || (segment >= 2400 ? 4 : segment >= 1800 ? 3 : 2);
+            const maxWins = getRequiredWinsForSegment(segment);
             
             // 更新输入框的max属性
             input.max = maxWins;
@@ -4194,7 +4453,7 @@
             let maxWins = 50; // 默认值
             if (select && select.value) {
                 const segment = parseInt(select.value);
-                maxWins = winsRequirement[segment] || (segment >= 2400 ? 4 : segment >= 1800 ? 3 : 2);
+                maxWins = getRequiredWinsForSegment(segment);
             }
             
             if (value < 0 || value > maxWins) {
@@ -4461,7 +4720,7 @@
             for (let score = 1200; score <= maxSegment; score += 100) {
                 const option = document.createElement('option');
                 option.value = score;
-                const requiredWins = winsRequirement[score];
+                const requiredWins = getRequiredWinsForSegment(score);
                 const suffix = score > 3000 ? '（推测）' : '';
                 option.textContent = score + '分（对应' + score + '-' + (score + 100) + '区间，需' + requiredWins + '场净胜场）' + suffix;
                 select.appendChild(option);
@@ -4489,7 +4748,7 @@
             }
             
             const segment = parseInt(segmentValue);
-            const requiredWins = winsRequirement[segment];
+            const requiredWins = getRequiredWinsForSegment(segment);
             const nextScore = segment + 100;
             winsHint.textContent = '选择' + segment + '分表示' + segment + '分以下所有分段都已吃满净胜场，当前在' + segment + '-' + nextScore + '区间';
             maxWinsHint.textContent = '该分段最高胜场数：' + requiredWins + '场，超过会自动取上限';
@@ -4847,7 +5106,7 @@
             }
             segmentWins = Math.floor(parseFloat(segmentWins));
             if (segmentWins < 0) segmentWins = 0;
-            const requiredWins = winsRequirement[selectedSegment];
+            const requiredWins = getRequiredWinsForSegment(selectedSegment);
             if (segmentWins > requiredWins) segmentWins = requiredWins;
             if (!live) document.getElementById('segmentWins').value = segmentWins;
 
@@ -5222,7 +5481,7 @@
             const effectiveBaseScore = Math.min(baseScore, effectiveCap);
             
             // 计算净胜场实际生效巅峰分
-            const requiredWins = winsRequirement[selectedSegment] || 2;
+            const requiredWins = getRequiredWinsForSegment(selectedSegment);
             let effectiveScore = selectedSegment + 100 * (segmentWins / requiredWins);
             const finalEffectiveScore = Math.min(peakScore, effectiveScore);
             
@@ -5439,7 +5698,7 @@
             
             // ========== 净胜场提升方案（如果当前净胜场没吃满） ==========
             if (peakEnabled && selectedSegment && segmentWins !== undefined) {
-                const requiredWins = winsRequirement[selectedSegment] || 2;
+                const requiredWins = getRequiredWinsForSegment(selectedSegment);
                 const remainingWins = Math.max(0, requiredWins - segmentWins);
                 
                 if (remainingWins > 0) {
@@ -6717,7 +6976,7 @@
                     segmentWins = winsRaw ? Math.floor(parseFloat(winsRaw)) : 0;
                     if (isNaN(segmentWins) || segmentWins < 0) segmentWins = 0;
                     // 与实时计算保持一致：超过当前分段最高净胜场时按上限算
-                    const maxSegmentWins = winsRequirement[selectedSegment] || (selectedSegment >= 2400 ? 4 : selectedSegment >= 1800 ? 3 : 2);
+                    const maxSegmentWins = getRequiredWinsForSegment(selectedSegment);
                     if (segmentWins > maxSegmentWins) segmentWins = maxSegmentWins;
                 }
                 
@@ -6886,14 +7145,13 @@
             return 0;
         }
         
-        // 根据王者星数获取表现分上限
+        // 根据王者星数获取表现分上限（档位来自当前赛季数据包）
         function getKingRankCap(stars) {
-            if (stars < 10) return 5350;    // 0-9星
-            if (stars < 20) return 5500;    // 10-19星
-            if (stars < 30) return 5650;    // 20-29星
-            if (stars < 40) return 5800;    // 30-39星
-            if (stars < 50) return 5950;    // 40-49星
-            return 6100;                     // 50星及以上
+            const caps = getActiveSeason().kingRankCaps;
+            for (let i = 0; i < caps.length; i++) {
+                if (stars < caps[i].below) return caps[i].cap;
+            }
+            return caps[caps.length - 1].cap;
         }
         
         // 判断是否是王者段位
@@ -7233,6 +7491,9 @@
 
                 // 初始化实时计算（输入变化自动出结果，保存按钮显式落库）
                 initLiveCalculator();
+
+                // 检查本地存储占用，接近上限时预警并提示备份
+                try { checkStorageWarning(); } catch (e) { console.error('存储检查失败:', e); }
                 
                 // 初始化筛选下拉框
                 try {
@@ -7275,6 +7536,369 @@
         const STORAGE_KEY_CALC = 'wzry_calc_records';
         const STORAGE_KEY_PLAN = 'wzry_plan_records';
         const MAX_RECORDS = 500; // 最多保存500条记录
+
+        // ========== 数据备份/恢复 + 存储容量预警 ==========
+        const BACKUP_APP_ID = 'wzry-power-calculator';
+        const STORAGE_QUOTA_BYTES = 5 * 1024 * 1024; // 浏览器单域 localStorage 通常约 5MB
+
+        // 统计 localStorage 已占用的 UTF-8 字节数
+        function getStorageBytes() {
+            let total = 0;
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                total += new Blob([key]).size + new Blob([localStorage.getItem(key) || '']).size;
+            }
+            return total;
+        }
+
+        function formatBytes(bytes) {
+            if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+            return (bytes / 1024).toFixed(1) + ' KB';
+        }
+
+        // 渲染容量条与预警状态
+        function renderStorageUsage() {
+            const used = getStorageBytes();
+            const percent = Math.min(100, (used / STORAGE_QUOTA_BYTES) * 100);
+            const fill = document.getElementById('storageMeterFill');
+            const text = document.getElementById('storageUsageText');
+            const hint = document.getElementById('storageMeterHint');
+            if (text) text.textContent = formatBytes(used) + ' / 约 5 MB';
+            if (fill) {
+                fill.style.width = percent.toFixed(1) + '%';
+                fill.classList.remove('warn', 'danger');
+                if (percent >= 90) fill.classList.add('danger');
+                else if (percent >= 80) fill.classList.add('warn');
+            }
+            if (hint) {
+                if (percent >= 90) {
+                    hint.style.color = '#ff6b6b';
+                    hint.textContent = '⚠️ 存储即将用尽，请立即导出备份并清理旧记录';
+                } else if (percent >= 80) {
+                    hint.style.color = '#ff9800';
+                    hint.textContent = '⚠️ 占用偏高，建议尽快导出备份';
+                } else {
+                    hint.style.color = 'rgba(255,255,255,0.4)';
+                    hint.textContent = '清缓存或卸载前建议先导出备份';
+                }
+            }
+            return percent;
+        }
+
+        // 导出全部本地数据为 JSON 备份文件
+        function exportBackup() {
+            const data = {};
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                data[key] = localStorage.getItem(key);
+            }
+            const payload = {
+                app: BACKUP_APP_ID,
+                version: __APP_VERSION__.currentVersion,
+                exportedAt: new Date().toISOString(),
+                data: data
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const stamp = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            const fileName = '王者战力计算器备份_' + stamp.getFullYear()
+                + pad(stamp.getMonth() + 1) + pad(stamp.getDate()) + '_'
+                + pad(stamp.getHours()) + pad(stamp.getMinutes()) + '.json';
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            playClickSound('click');
+            showToast('📤 备份已导出：' + Object.keys(data).length + ' 项数据', 'success');
+        }
+
+        function triggerImportBackup() {
+            const input = document.getElementById('backupFileInput');
+            if (input) input.click();
+        }
+
+        // 从备份文件恢复数据
+        function importBackup(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                let payload;
+                try {
+                    payload = JSON.parse(e.target.result);
+                } catch (err) {
+                    showToast('❌ 文件不是有效的备份（JSON 解析失败）', 'error');
+                    return;
+                }
+                if (!payload || payload.app !== BACKUP_APP_ID || !payload.data || typeof payload.data !== 'object') {
+                    showToast('❌ 不是本工具的备份文件，已取消', 'error');
+                    return;
+                }
+                const keys = Object.keys(payload.data);
+                const ok = confirm('检测到备份文件：\n版本 v' + (payload.version || '未知')
+                    + '，导出于 ' + (payload.exportedAt ? new Date(payload.exportedAt).toLocaleString() : '未知')
+                    + '\n共 ' + keys.length + ' 项数据。\n\n导入会覆盖当前全部本地数据，确定继续吗？');
+                if (!ok) { event.target.value = ''; return; }
+                try {
+                    localStorage.clear();
+                    for (const key of keys) {
+                        localStorage.setItem(key, payload.data[key]);
+                    }
+                } catch (err) {
+                    showToast('❌ 写入失败：存储空间不足，请清理后重试', 'error');
+                    return;
+                }
+                showToast('📥 恢复成功，页面即将刷新', 'success');
+                setTimeout(() => location.reload(), 800);
+            };
+            reader.onerror = function() { showToast('❌ 文件读取失败', 'error'); };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // 启动时容量预警（仅提示一次，不打断操作）
+        function checkStorageWarning() {
+            const percent = renderStorageUsage();
+            if (percent >= 90) {
+                showToast('⚠️ 本地存储即将用尽，请先导出备份', 'warning');
+            }
+        }
+
+        // ========== 战力分享图（Canvas 绘制，可保存） ==========
+        const SHARE_SITE_URL = 'https://ycmastergit.github.io/wzry-power-calc/';
+        let shareImageReady = false;
+
+        // 以 CORS 方式加载头像，失败返回 null（兜底为首字圆牌）
+        function loadShareImage(src) {
+            return new Promise(resolve => {
+                if (!src) { resolve(null); return; }
+                const img = new Image();
+                if (!/^data:/i.test(src)) img.crossOrigin = 'anonymous';
+                img.onload = () => resolve(img);
+                img.onerror = () => resolve(null);
+                img.src = src;
+            });
+        }
+
+        // 圆角矩形路径（兼容不支持 roundRect 的环境）
+        function roundedRect(ctx, x, y, w, h, r) {
+            const radius = Math.min(r, w / 2, h / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.arcTo(x + w, y, x + w, y + h, radius);
+            ctx.arcTo(x + w, y + h, x, y + h, radius);
+            ctx.arcTo(x, y + h, x, y, radius);
+            ctx.arcTo(x, y, x + w, y, radius);
+            ctx.closePath();
+        }
+
+        function parseNumberText(id) {
+            const el = document.getElementById(id);
+            if (!el) return 0;
+            const n = parseInt(String(el.textContent).replace(/[^\d-]/g, ''), 10);
+            return isNaN(n) ? 0 : n;
+        }
+
+        async function drawShareCard() {
+            const canvas = document.getElementById('shareCanvas');
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width, H = canvas.height;
+            const season = getActiveSeason();
+
+            // 数据采集
+            const totalPower = parseNumberText('totalPower');
+            const coefText = (document.getElementById('powerCoefBadge') || {}).textContent || '';
+            const capText = (document.getElementById('powerCapBadge') || {}).textContent || '';
+            const basePart = parseNumberText('legendBase');
+            const peakPart = parseNumberText('legendPeak');
+            const challengeWrap = document.getElementById('legendChallengeWrap');
+            const challengePart = challengeWrap && challengeWrap.style.display !== 'none'
+                ? parseNumberText('legendChallenge') : 0;
+            const peakInput = document.getElementById('peakScore');
+            const peakScoreVal = peakInput ? peakInput.value : '';
+
+            // 背景渐变
+            const bg = ctx.createLinearGradient(0, 0, 0, H);
+            bg.addColorStop(0, '#101736');
+            bg.addColorStop(0.55, '#16224a');
+            bg.addColorStop(1, '#0c1230');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, W, H);
+
+            // 金色装饰边框
+            ctx.strokeStyle = 'rgba(255,215,0,0.55)';
+            ctx.lineWidth = 3;
+            roundedRect(ctx, 28, 28, W - 56, H - 56, 18);
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,215,0,0.2)';
+            ctx.lineWidth = 1;
+            roundedRect(ctx, 40, 40, W - 80, H - 80, 14);
+            ctx.stroke();
+
+            // 顶部标题
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ffd700';
+            ctx.font = 'bold 34px "Microsoft YaHei", sans-serif';
+            ctx.fillText('王者荣耀 · 英雄战力报告', W / 2, 110);
+            ctx.fillStyle = 'rgba(255,255,255,0.5)';
+            ctx.font = '22px "Microsoft YaHei", sans-serif';
+            ctx.fillText(season.seasonName + '（' + season.status + '）', W / 2, 148);
+
+            // 头像（圆形裁剪，加载失败用首字圆牌兜底）
+            const cx = W / 2, cy = 272, radius = 92;
+            const heroImg = await loadShareImage(currentHero.avatar);
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.closePath();
+            if (heroImg) {
+                ctx.clip();
+                const scale = Math.max((radius * 2) / heroImg.width, (radius * 2) / heroImg.height);
+                const dw = heroImg.width * scale, dh = heroImg.height * scale;
+                ctx.drawImage(heroImg, cx - dw / 2, cy - dh / 2, dw, dh);
+            } else {
+                const g = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy + radius);
+                g.addColorStop(0, '#3a6ea5');
+                g.addColorStop(1, '#1a3a66');
+                ctx.fillStyle = g;
+                ctx.fill();
+                ctx.clip();
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 72px "Microsoft YaHei", sans-serif';
+                ctx.fillText((currentHero.name || '?').slice(0, 1), cx, cy + 26);
+            }
+            ctx.restore();
+            ctx.strokeStyle = 'rgba(255,215,0,0.7)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 英雄名与职业
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 40px "Microsoft YaHei", sans-serif';
+            ctx.fillText(currentHero.name, W / 2, 420);
+            ctx.fillStyle = 'rgba(255,255,255,0.6)';
+            ctx.font = '24px "Microsoft YaHei", sans-serif';
+            ctx.fillText(currentHero.type + (peakScoreVal ? '｜巅峰分 ' + peakScoreVal : ''), W / 2, 458);
+
+            // 总战力
+            ctx.fillStyle = '#ffd700';
+            ctx.font = 'bold 96px "Microsoft YaHei", sans-serif';
+            ctx.fillText(totalPower.toLocaleString(), W / 2, 580);
+            ctx.fillStyle = 'rgba(255,255,255,0.55)';
+            ctx.font = '22px "Microsoft YaHei", sans-serif';
+            ctx.fillText('当前英雄战力', W / 2, 620);
+
+            // 系数/表现分信息卡
+            const cardY = 660, cardH = 110;
+            ctx.fillStyle = 'rgba(255,255,255,0.07)';
+            roundedRect(ctx, 70, cardY, W - 140, cardH, 12);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.5)';
+            ctx.font = '20px "Microsoft YaHei", sans-serif';
+            ctx.fillText('实际表现分', W / 2 - 155, cardY + 42);
+            ctx.fillText('总系数', W / 2 + 155, cardY + 42);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 30px "Microsoft YaHei", sans-serif';
+            const capNum = String(capText).replace(/[^\d]/g, '');
+            ctx.fillText(capNum || '-', W / 2 - 155, cardY + 82);
+            const coefNum = String(coefText).replace(/[^\d.%]/g, '');
+            ctx.fillText(coefNum || '-', W / 2 + 155, cardY + 82);
+
+            // 构成条
+            const barX = 70, barY = 820, barW = W - 140, barH = 26;
+            const sumParts = Math.max(1, basePart + peakPart + challengePart);
+            const wBase = barW * (basePart / sumParts);
+            const wPeak = barW * (peakPart / sumParts);
+            const wChallenge = barW - wBase - wPeak;
+            ctx.fillStyle = '#4caf50';
+            roundedRect(ctx, barX, barY, Math.max(0, wBase), barH, 6); ctx.fill();
+            ctx.fillStyle = '#2196f3';
+            if (wPeak > 0) { ctx.fillRect(barX + wBase, barY, wPeak, barH); }
+            if (challengePart > 0) {
+                ctx.fillStyle = '#ff9800';
+                ctx.fillRect(barX + wBase + wPeak, barY, wChallenge, barH);
+            }
+            // 构成数值
+            ctx.textAlign = 'left';
+            ctx.font = '22px "Microsoft YaHei", sans-serif';
+            const rows = [
+                ['#4caf50', '基础表现', basePart],
+                ['#2196f3', '巅峰加成', peakPart]
+            ];
+            if (challengePart > 0) rows.push(['#ff9800', '挑战赛加成', challengePart]);
+            let rowY = 900;
+            rows.forEach(([color, label, val]) => {
+                ctx.fillStyle = color;
+                ctx.beginPath(); ctx.arc(90, rowY - 7, 8, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = 'rgba(255,255,255,0.75)';
+                ctx.fillText(label, 112, rowY);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 24px "Microsoft YaHei", sans-serif';
+                ctx.fillText('+' === label.includes('加成') ? '+' + val.toLocaleString() : val.toLocaleString(), W - 70, rowY);
+                ctx.textAlign = 'left';
+                ctx.font = '22px "Microsoft YaHei", sans-serif';
+                rowY += 52;
+            });
+
+            // 底部信息
+            ctx.textAlign = 'center';
+            ctx.fillStyle = 'rgba(255,255,255,0.45)';
+            ctx.font = '19px "Microsoft YaHei", sans-serif';
+            ctx.fillText('数据更新于 ' + season.dataUpdatedAt + '｜3000 分以上为推测值', W / 2, H - 150);
+            ctx.fillStyle = '#ffd700';
+            ctx.font = 'bold 21px "Microsoft YaHei", sans-serif';
+            ctx.fillText('免费计算请访问', W / 2, H - 108);
+            ctx.fillStyle = '#7ec8ff';
+            ctx.font = '20px Arial, sans-serif';
+            ctx.fillText(SHARE_SITE_URL, W / 2, H - 76);
+
+            shareImageReady = true;
+        }
+
+        function openShareCard() {
+            const resultBox = document.getElementById('resultBox');
+            if (!resultBox || resultBox.style.display === 'none') {
+                showToast('⚠️ 请先填写参数得到计算结果，再生成分享图', 'warning');
+                return;
+            }
+            playClickSound('click');
+            const modal = document.getElementById('shareModal');
+            modal.classList.add('show');
+            shareImageReady = false;
+            drawShareCard().catch(err => {
+                console.error('分享图绘制失败:', err);
+                showToast('❌ 分享图生成失败，请重试', 'error');
+            });
+        }
+
+        function closeShareCard(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('shareModal').classList.remove('show');
+        }
+
+        function saveShareImage() {
+            if (!shareImageReady) { showToast('图片还在生成中，请稍候', 'info'); return; }
+            try {
+                const url = document.getElementById('shareCanvas').toDataURL('image/png');
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = '战力分享_' + currentHero.name + '.png';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showToast('💾 图片已保存', 'success');
+            } catch (err) {
+                console.error('保存图片失败:', err);
+                showToast('❌ 保存失败，请长按图片另存', 'error');
+            }
+        }
         
         // 打开侧边栏
         function openSidebar() {
@@ -7356,6 +7980,8 @@
                 renderCalcRecords();
             } catch (e) {
                 console.error('保存记录失败', e);
+                showToast('❌ 保存失败：本地存储空间不足，请先导出备份并清理旧记录', 'error');
+                renderStorageUsage();
             }
         }
         
@@ -7382,6 +8008,8 @@
                 renderPlanRecords();
             } catch (e) {
                 console.error('保存记录失败', e);
+                showToast('❌ 保存失败：本地存储空间不足，请先导出备份并清理旧记录', 'error');
+                renderStorageUsage();
             }
         }
         
@@ -8408,8 +9036,8 @@
             // 请将这个地址替换为你自己的版本信息文件地址
             versionUrl: './version.json',
             // 当前版本
-            currentVersion: '5.3-v14',
-            currentVersionName: 'v5.3-v14'
+            currentVersion: '5.4-v1',
+            currentVersionName: 'v5.4-v1'
         };
         
         // 最新版本信息缓存
@@ -8845,7 +9473,7 @@
             if (!tbody) return;
             
             let html = '';
-            const data = preciseCoefficientData;
+            const data = getActiveSeason().coefficientTable;
             
             for (let i = 0; i < data.length; i++) {
                 const item = data[i];
@@ -8942,7 +9570,7 @@
             const select = document.getElementById('inheritRankSelect');
             const group = document.getElementById('inheritStarsGroup');
             if (!select || !group) return;
-            group.style.display = select.value === '王者' ? '' : 'none';
+            group.style.display = select.value.indexOf('王者') !== -1 ? '' : 'none';
             validateInheritStars();
         }
 
@@ -8954,7 +9582,7 @@
             const rangeTip = document.getElementById('inheritStarsRange');
             if (!select || !input) return false;
 
-            if (select.value !== '王者') {
+            if (select.value.indexOf('王者') === -1) {
                 input.classList.remove('input-error');
                 if (errorTip) errorTip.classList.remove('show');
                 if (successTip) successTip.classList.remove('show');
@@ -9037,7 +9665,7 @@
 
             let fromText = '';
             let normalResult = '';
-            if (rankSelect.value === '王者') {
+            if (rankSelect.value.indexOf('王者') !== -1) {
                 const stars = parseInt(String(document.getElementById('inheritStars').value).trim(), 10);
                 const tier = S46_KING_INHERIT_TABLE.find(t => stars >= t.min && stars <= t.max);
                 if (!tier) {

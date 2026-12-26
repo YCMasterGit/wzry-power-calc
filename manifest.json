@@ -1,0 +1,25 @@
+{
+    "name": "王者荣耀战力计算器",
+    "short_name": "战力计算器",
+    "description": "王者荣耀英雄战力实时计算、战力反推、冲分规划与新赛季继承查询，支持离线使用",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#0c1230",
+    "theme_color": "#16224a",
+    "lang": "zh-CN",
+    "icons": [
+        {
+            "src": "icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
+}
