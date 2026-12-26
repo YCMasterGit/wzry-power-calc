@@ -13,7 +13,7 @@
     <script>
     // 版本号（放在文件开头供APP读取判断是否需要更新）
     var __APP_VERSION__ = {
-        currentVersion: '6.1-v1'
+        currentVersion: '6.2-v1'
     };
     </script>
     <script>
@@ -3011,6 +3011,14 @@
             line-height: 1.4;
         }
         .rankline-tiles .rankline-meta { grid-column: 1 / -1; }
+        .rankline-meta-time { min-width: 0; }
+        .rankline-meta-tags { display: inline-flex; flex-wrap: wrap; gap: 2px 10px; }
+        .rankline-verify { white-space: nowrap; }
+        .rankline-verify.ok { color: var(--rk-good); }
+        .rankline-verify.warn { color: #ffb020; }
+        [data-theme="light"] .rankline-verify.warn { color: #b45309; }
+        .rankline-foot-line + .rankline-foot-line { margin-top: 3px; }
+        .rankline-foot-line strong { color: var(--text-secondary); font-weight: 600; }
         .rankline-state {
             grid-column: 1 / -1;
             padding: 16px 10px;
@@ -3441,7 +3449,7 @@
     </div>
     
     <div class="container">
-        <h1>⚔️ 王者荣耀<span id="seasonTitleLabel">S45</span>战力计算器 <span id="versionDisplay" style="font-size: 14px; color: #ffd700; opacity: 0.8; margin-left: 8px; display: inline-block; white-space: nowrap;">v6.1-v1</span></h1>
+        <h1>⚔️ 王者荣耀<span id="seasonTitleLabel">S45</span>战力计算器 <span id="versionDisplay" style="font-size: 14px; color: #ffd700; opacity: 0.8; margin-left: 8px; display: inline-block; white-space: nowrap;">v6.2-v1</span></h1>
 
         <!-- 赛季数据切换 -->
         <div class="season-switch" id="seasonSwitch">
@@ -3492,11 +3500,11 @@
                 <div class="rankline-title" id="rankLineTitle">🏆 英雄上榜分数线</div>
                 <button type="button" class="rankline-refresh" id="rankLineRefreshBtn" onclick="refreshRankLines()" aria-label="重新查询四区上榜分数线">↻ 刷新</button>
             </div>
-            <div class="rankline-sub"><span class="rankline-hero" id="rankLineHero">孙权</span>四区最低上榜线 · 每日更新</div>
+            <div class="rankline-sub"><span class="rankline-hero" id="rankLineHero">孙权</span>四区最低上榜线 · 每周一 05:00 定榜</div>
             <div class="rankline-tabs" id="rankLineTabs" role="tablist" aria-label="选择大区"></div>
             <div class="rankline-tiles" id="rankLineBody" role="tabpanel" aria-live="polite"></div>
             <div class="rankline-compare" id="rankLineCompare"></div>
-            <div class="rankline-foot" id="rankLineFoot">口径：国标＝全服第 100 名战力线；金标（省标）/ 银标（市标）/ 铜标（县区标）＝该区最低省份 / 城市 / 区县线，是全区“最容易上榜”的最低值，不是所在地区线。数据来自第三方公开接口（sapi.run），每日更新，仅供参考。</div>
+            <div class="rankline-foot" id="rankLineFoot"><div class="rankline-foot-line"><strong>口径</strong>：国标＝全服第 100 名；金 / 银 / 铜标＝该区最低省 / 市 / 区县线（最容易上榜的地区线，非你所在地区）。</div><div class="rankline-foot-line"><strong>结算</strong>：省 / 市 / 县标每周一 05:00 定榜，国标每月 1 日 05:00 定榜。</div><div class="rankline-foot-line"><strong>来源</strong>：公开接口 sapi.run（主）＋ api.xxoo.team（备用）的最近一次采集值；采集较早会标“可能滞后”，数值体检通过才标“校验通过”，与官方定榜瞬间可能略有出入，仅供参考。</div></div>
         </section>
         
         <div class="input-group">
@@ -5434,17 +5442,49 @@
         // 零依赖 Canvas 图表引擎：高 DPI 适配、随主题取色、响应式重绘
         // ============================================================
         const WzryCharts = (function () {
+            let resizeObserver = null;
             function cssVar(name, fallback) {
                 const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
                 return v || fallback;
             }
+            // 画布可见后若实际显示宽度和绘制时不一样（结果区由隐藏变显示、窗口缩放、字体加载等），自动按真实宽度重绘，
+            // 避免固定宽度的位图被 CSS「width:100%」横向拉伸，把正圆拉成椭圆
+            function ensureResizeObserver() {
+                if (resizeObserver || typeof ResizeObserver !== 'function') return;
+                resizeObserver = new ResizeObserver(function (entries) {
+                    for (let i = 0; i < entries.length; i++) {
+                        const c = entries[i].target;
+                        const w = c.clientWidth || 0;
+                        if (w > 0 && Math.abs(w - (c.__chartCssW || 0)) > 0.5 && typeof c.__chartRedraw === 'function') {
+                            c.__chartRedraw();
+                        }
+                    }
+                });
+            }
+            function measureWidth(canvas) {
+                if (canvas.clientWidth > 0) return canvas.clientWidth;
+                const parent = canvas.parentElement;
+                if (parent) {
+                    const cs = getComputedStyle(parent);
+                    const pw = parent.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+                    if (pw > 0) return pw;
+                }
+                return 0;
+            }
             function setup(canvas, heightCss) {
+                ensureResizeObserver();
+                if (resizeObserver && !canvas.__chartObserved) {
+                    resizeObserver.observe(canvas);
+                    canvas.__chartObserved = true;
+                }
                 const dpr = window.devicePixelRatio || 1;
-                const w = canvas.clientWidth || 300;
+                // 结果区还在 display:none 时量不到宽度，先按 300 画；变为可见后 ResizeObserver 会立刻用真实宽度重绘
+                const w = measureWidth(canvas) || 300;
                 const h = heightCss || 200;
-                canvas.width = Math.round(w * dpr);
-                canvas.height = Math.round(h * dpr);
+                canvas.width = Math.max(1, Math.round(w * dpr));
+                canvas.height = Math.max(1, Math.round(h * dpr));
                 canvas.style.height = h + 'px';
+                canvas.__chartCssW = w;
                 const ctx = canvas.getContext('2d');
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
                 return { ctx: ctx, w: w, h: h };
@@ -5456,23 +5496,65 @@
                 ctx.textBaseline = 'middle';
                 ctx.fillText(text, x, y);
             }
-            // 环形图：segments=[{label,value,color}]
+            // 环形图：segments=[{label,value,color}]。半径只由画布高度决定，始终画正圆；圆环 + 图例整组水平居中
+            // 窄屏（手机卡片内可用宽度只有 ~190-220px）放不下「圆环 + 右侧图例」时自动改为「圆环在上、图例在下」竖排布局
+            // 说明：所有尺寸都用 CSS 像素计算，setup() 里按 devicePixelRatio 等比放大位图，所以任何 DPR 下都不会变形
             function donut(canvas, segments, centerText, centerSub) {
-                const s = setup(canvas, 200);
-                const ctx = s.ctx, w = s.w, h = s.h;
+                canvas.__chartRedraw = function () { donut(canvas, segments, centerText, centerSub); };
+                let s = setup(canvas, 216);
+                let ctx = s.ctx, w = s.w, h = s.h;
+                const total = segments.reduce(function (a, b) { return a + (b.value > 0 ? b.value : 0); }, 0);
+                const fontFamily = cssVar('--font-sans', 'sans-serif');
+                const padX = 8;
+                const gap = 20;
+                // 先量图例宽度（名称 + 百分比两行文字）
+                let maxTextW = 0, maxPctW = 0;
+                segments.forEach(function (seg) {
+                    ctx.font = '600 12px ' + fontFamily;
+                    maxTextW = Math.max(maxTextW, ctx.measureText(seg.label).width);
+                    const pct = total > 0 ? ((seg.value > 0 ? seg.value : 0) / total * 100).toFixed(1) + '%' : '0%';
+                    ctx.font = '400 11px ' + fontFamily;
+                    maxPctW = Math.max(maxPctW, ctx.measureText(pct).width);
+                });
+                const legendW = Math.ceil(10 + 8 + maxTextW);
+                const rowH = 24;
+                const legendSingleW = Math.ceil(10 + 8 + maxTextW + 12 + maxPctW);
+                const minRadius = 62;
+                const stacked = (w - padX * 2 - gap - legendW) < minRadius * 2;
+                let radius;
+                if (stacked) {
+                    // 竖排：圆环在上、图例逐行在下，画布高度按内容自适应（圆环仍是正圆）
+                    radius = Math.max(40, Math.min(78, (w - padX * 2) / 2));
+                    const needH = Math.ceil(8 + radius * 2 + 14 + segments.length * rowH + 6);
+                    s = setup(canvas, needH);
+                    ctx = s.ctx; w = s.w; h = s.h;
+                } else {
+                    // 横排：默认半径 94（上下各留 14 留白），只有宽度放不下时才缩半径
+                    radius = Math.min((h - 28) / 2, 94);
+                    const availForCircle = w - padX * 2 - gap - legendW;
+                    if (radius * 2 > availForCircle) radius = availForCircle / 2;
+                }
                 ctx.clearRect(0, 0, w, h);
-                const cx = h / 2 + 6;
-                const cy = h / 2;
-                const radius = Math.min(h, w) / 2 - 12;
+                let cx, cy, lx = 0;
+                if (stacked) {
+                    cx = w / 2;
+                    cy = 8 + radius;
+                } else {
+                    const groupW = radius * 2 + gap + legendW;
+                    const left = Math.max(padX, (w - groupW) / 2);
+                    cx = left + radius;
+                    cy = h / 2;
+                    lx = cx + radius + gap;
+                }
                 const inner = radius * 0.62;
-                const total = segments.reduce(function (a, b) { return a + b.value; }, 0);
+                const blockBg = cssVar('--bg-surface-1', '#101a33');
                 let start = -Math.PI / 2;
                 if (total <= 0) {
                     ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2);
                     ctx.fillStyle = cssVar('--bg-surface-3', 'rgba(255,255,255,0.2)'); ctx.fill();
                 } else {
-                    segments.forEach(function (seg) {
-                        if (seg.value <= 0) return;
+                    const visible = segments.filter(function (seg) { return seg.value > 0; });
+                    visible.forEach(function (seg) {
                         const angle = seg.value / total * Math.PI * 2;
                         ctx.beginPath();
                         ctx.moveTo(cx, cy);
@@ -5480,26 +5562,55 @@
                         ctx.closePath();
                         ctx.fillStyle = seg.color;
                         ctx.fill();
+                        if (visible.length > 1) {
+                            ctx.strokeStyle = blockBg;
+                            ctx.lineWidth = 2;
+                            ctx.stroke();
+                        }
                         start += angle;
                     });
                 }
                 ctx.beginPath(); ctx.arc(cx, cy, inner, 0, Math.PI * 2);
                 ctx.fillStyle = cssVar('--bg-elevated', '#16224a'); ctx.fill();
-                drawText(ctx, centerText, cx, cy - 8, cssVar('--text-primary', '#fff'), 20, '700');
-                drawText(ctx, centerSub, cx, cy + 14, cssVar('--text-tertiary', '#9aa7bd'), 11);
-                const lx = cx + radius + 22;
-                const ly = cy - (segments.length - 1) * 13;
-                segments.forEach(function (seg, i) {
-                    const yy = ly + i * 26;
-                    ctx.fillStyle = seg.color;
-                    ctx.beginPath(); ctx.arc(lx, yy, 5, 0, Math.PI * 2); ctx.fill();
-                    drawText(ctx, seg.label, lx + 11, yy, cssVar('--text-secondary', '#c8d0e0'), 12, '400', 'left');
-                    const pct = total > 0 ? (seg.value / total * 100).toFixed(1) + '%' : '0%';
-                    drawText(ctx, pct, lx + 11, yy + 14, cssVar('--text-tertiary', '#9aa7bd'), 10, '400', 'left');
-                });
+                // 圆心数字：按内圆宽度自适应字号
+                const cText = String(centerText == null ? '' : centerText);
+                let fs = Math.round(Math.max(16, Math.min(22, radius * 0.27)));
+                ctx.font = '800 ' + fs + 'px ' + fontFamily;
+                const maxCenterW = inner * 1.62;
+                const tw = ctx.measureText(cText).width;
+                if (tw > maxCenterW && tw > 0) fs = Math.max(11, Math.floor(fs * maxCenterW / tw));
+                drawText(ctx, cText, cx, cy - fs * 0.32, cssVar('--text-primary', '#fff'), fs, '800');
+                drawText(ctx, centerSub, cx, cy + fs * 0.78, cssVar('--text-tertiary', '#9aa7bd'), 11);
+                function pctText(seg) {
+                    return total > 0 ? ((seg.value > 0 ? seg.value : 0) / total * 100).toFixed(1) + '%' : '0%';
+                }
+                if (stacked) {
+                    // 图例竖排在圆环下方，整组水平居中：● 名称 ……… 百分比
+                    const lx0 = Math.round((w - legendSingleW) / 2);
+                    const rowTop = cy + radius + 14;
+                    segments.forEach(function (seg, i) {
+                        const midY = rowTop + i * rowH + rowH / 2;
+                        ctx.fillStyle = seg.color;
+                        ctx.beginPath(); ctx.arc(lx0 + 5, midY, 5, 0, Math.PI * 2); ctx.fill();
+                        drawText(ctx, seg.label, lx0 + 16, midY, cssVar('--text-secondary', '#c8d0e0'), 12, '600', 'left');
+                        drawText(ctx, pctText(seg), lx0 + legendSingleW, midY, cssVar('--text-tertiary', '#9aa7bd'), 11, '400', 'right');
+                    });
+                } else {
+                    // 图例：与圆环整组垂直居中
+                    const rowStep = 34;
+                    const ly = cy - (segments.length - 1) * rowStep / 2;
+                    segments.forEach(function (seg, i) {
+                        const yy = ly + i * rowStep;
+                        ctx.fillStyle = seg.color;
+                        ctx.beginPath(); ctx.arc(lx + 5, yy - 5, 5, 0, Math.PI * 2); ctx.fill();
+                        drawText(ctx, seg.label, lx + 16, yy - 5, cssVar('--text-secondary', '#c8d0e0'), 12, '600', 'left');
+                        drawText(ctx, pctText(seg), lx + 16, yy + 10, cssVar('--text-tertiary', '#9aa7bd'), 11, '400', 'left');
+                    });
+                }
             }
             // 折线图：points=[{x,y(小数系数)}]，markerX=当前巅峰分
             function line(canvas, points, markerX) {
+                canvas.__chartRedraw = function () { line(canvas, points, markerX); };
                 const s = setup(canvas, 210);
                 const ctx = s.ctx, w = s.w, h = s.h;
                 ctx.clearRect(0, 0, w, h);
@@ -9885,8 +9996,10 @@
         // ============================================================
         // 英雄上榜分数线模块（四区最低上榜线）
         // 数据源：公开接口 https://www.sapi.run/hero/select.php?hero=英雄名&type=区服
+        //        备用域名 https://api.xxoo.team/hero/getHeroInfo.php（同一数据源，主域被攻击 / DNS 异常时自动切换）
         // 区服：aqq 安卓QQ / awx 安卓微信 / iqq 苹果QQ / iwx 苹果微信
-        // 说明：接口返回的是各区「全区最低」的国标/省标/市标/县区标线，仅供参考
+        // 口径：国标＝全服第 100 名；金标/银标/铜标＝该区全部省份/城市/区县中第 100 名最低的战力
+        // 官方结算：省/市/县标每周一 05:00 定榜；国标每月 1 日 05:00 定榜
         // ============================================================
         const RANK_LINE_ZONES = [
             { key: 'aqq', label: '安卓QQ' },
@@ -9895,12 +10008,14 @@
             { key: 'iwx', label: '苹果微信' }
         ];
         const RANK_LINE_API = 'https://www.sapi.run/hero/select.php';
+        const RANK_LINE_API_FALLBACK = 'https://api.xxoo.team/hero/getHeroInfo.php';
         const RANK_LINE_CACHE_KEY = 'wzry_rankline_cache_v1';
         const RANK_LINE_ZONE_KEY = 'wzry_rankline_zone';
         const RANK_LINE_CACHE_TTL = 6 * 60 * 60 * 1000;   // 6 小时内复用本地缓存
         const RANK_LINE_CACHE_MAX = 80;                   // 缓存最多保留 80 条（英雄×区服）
         const RANK_LINE_TIMEOUT = 6000;                   // 单次请求超时（毫秒）
         const RANK_LINE_MAX_ATTEMPTS = 2;                 // 偶发 DNS 抖动时自动重试，最多请求 2 次
+        const RANK_LINE_STALE_DAYS = 3;                   // 采集时间超过 3 天视为“采集较早，可能滞后”并给出提示
 
         let rankLineActiveZone = 'aqq';
         let rankLineState = { hero: '', seq: 0, zones: {}, inflight: {} };
@@ -9932,6 +10047,49 @@
             const dd = ('0' + m[3]).slice(-2);
             const hh = ('0' + m[4]).slice(-2);
             return mm + '-' + dd + ' ' + hh + ':' + m[5];
+        }
+
+        // 解析接口返回的采集时间（"2026/12/22 05:09:45"，按本地时区），解析失败返回 null
+        function parseRankLineUpdateTime(str) {
+            const m = String(str || '').match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+            if (!m) return null;
+            const t = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
+            return isFinite(t) ? t : null;
+        }
+
+        // 采集时间新鲜度：fresh（≤1 天）/ recent（2-3 天）/ stale（超过 3 天，提示可能滞后）/ unknown
+        function rankLineFreshness(updateTimeStr, now) {
+            const ts = parseRankLineUpdateTime(updateTimeStr);
+            const nowTs = (now == null) ? Date.now() : Number(now);
+            if (ts == null) return { level: 'unknown', days: null, text: '采集时间未知' };
+            const days = Math.floor(Math.max(0, nowTs - ts) / 86400000);
+            let level = 'fresh';
+            if (days > RANK_LINE_STALE_DAYS) level = 'stale';
+            else if (days > 1) level = 'recent';
+            let text = '今日采集';
+            if (days === 1) text = '1 天前采集';
+            else if (days > 1) text = days + ' 天前采集';
+            return { level: level, days: days, text: text };
+        }
+
+        // 数值体检：四条线齐全、铜标不低于 1000、且满足 国标 ≥ 省标 ≥ 市标 ≥ 区县标、地区名不为空
+        function validateRankLineData(data) {
+            const issues = [];
+            if (!data) return { ok: false, issues: ['无数据'] };
+            const gb = rkToInt(data.guobiao);
+            const prov = rkToInt(data.province && data.province.power);
+            const city = rkToInt(data.city && data.city.power);
+            const area = rkToInt(data.area && data.area.power);
+            if (!(gb > 0 && prov > 0 && city > 0 && area > 0)) {
+                issues.push('存在缺失的上榜线');
+            } else {
+                if (!(gb >= prov && prov >= city && city >= area)) issues.push('四条线大小顺序异常');
+                if (area < 1000) issues.push('铜标线低于 1000 下限');
+                if (!(data.province && data.province.name) || !(data.city && data.city.name) || !(data.area && data.area.name)) {
+                    issues.push('最低地区名缺失');
+                }
+            }
+            return { ok: issues.length === 0, issues: issues };
         }
 
         // 把接口返回的 data 规整为统一结构（字段可能是数字也可能是字符串）
@@ -10085,6 +10243,15 @@
             return run();
         }
 
+        // 先请求主源（自带重试），主源彻底失败后自动切备用域名再试一次；两路都失败才向上报错
+        function rkFetchRankLine(heroName, zoneKey, stamp) {
+            const qs = '?hero=' + encodeURIComponent(heroName) + '&type=' + zoneKey + '&_=' + stamp;
+            return rkFetchJsonWithRetry(RANK_LINE_API + qs, RANK_LINE_TIMEOUT, RANK_LINE_MAX_ATTEMPTS).catch(function (err) {
+                if (!RANK_LINE_API_FALLBACK) throw err;
+                return rkFetchJsonWithRetry(RANK_LINE_API_FALLBACK + qs, RANK_LINE_TIMEOUT, 1);
+            });
+        }
+
         function getRankLineZoneMeta(key) {
             for (let i = 0; i < RANK_LINE_ZONES.length; i++) {
                 if (RANK_LINE_ZONES[i].key === key) return RANK_LINE_ZONES[i];
@@ -10187,9 +10354,19 @@
                     + '<div class="rankline-note">' + rkEscapeHtml(t.note) + '</div>'
                     + '</div>';
             });
+            // 数据可信度信息条：采集时间 + 新鲜度 + 数值体检结果 + 刷新状态
+            const fresh = rankLineFreshness(d.updateTime, Date.now());
+            const check = st.check || validateRankLineData(d);
+            let tags = '';
+            if (check.ok) tags += '<span class="rankline-verify ok" data-verify="pass">✓ 数值校验通过</span>';
+            else tags += '<span class="rankline-verify warn" data-verify="fail">⚠ ' + rkEscapeHtml(check.issues[0] || '数据异常') + '</span>';
+            if (fresh.level === 'stale') tags += '<span class="rankline-verify warn" data-verify="stale">⏳ 采集较早，可能滞后</span>';
+            if (st.refreshError) tags += '<span class="rankline-verify warn" data-verify="refresh">⚠ 刷新失败，显示上次缓存</span>';
             html += '<div class="rankline-meta">'
-                + '<span>数据更新于 ' + rkEscapeHtml(rkFormatUpdateTime(d.updateTime)) + (st.fromCache ? ' · 本地缓存' : '') + '</span>'
-                + (st.refreshError ? '<span>⚠ 刷新失败，显示上次缓存</span>' : '')
+                + '<span class="rankline-meta-time">采集于 ' + rkEscapeHtml(rkFormatUpdateTime(d.updateTime))
+                + ((fresh.days != null && fresh.days > 0) ? '（' + rkEscapeHtml(fresh.text) + '）' : '')
+                + (st.fromCache ? ' · 本地缓存' : '') + '</span>'
+                + '<span class="rankline-meta-tags">' + tags + '</span>'
                 + '</div>';
             body.innerHTML = html;
         }
@@ -10309,7 +10486,7 @@
                 if (!st) {
                     const c = cache.entries[heroName + '|' + z.key];
                     if (c && c.data) {
-                        st = { status: 'ok', data: c.data, fetchedAt: c.ts || 0, fromCache: true, stale: (now - (c.ts || 0)) >= RANK_LINE_CACHE_TTL };
+                        st = { status: 'ok', data: c.data, fetchedAt: c.ts || 0, fromCache: true, stale: (now - (c.ts || 0)) >= RANK_LINE_CACHE_TTL, check: validateRankLineData(c.data) };
                     } else {
                         st = { status: 'loading' };
                     }
@@ -10351,14 +10528,13 @@
             }
 
             pending.forEach(function (key) {
-                const url = RANK_LINE_API + '?hero=' + encodeURIComponent(heroName) + '&type=' + key + '&_=' + now;
-                rkFetchJsonWithRetry(url, RANK_LINE_TIMEOUT, RANK_LINE_MAX_ATTEMPTS).then(function (json) {
+                rkFetchRankLine(heroName, key, now).then(function (json) {
                     if (rankLineState.seq !== seq || rankLineState.hero !== heroName) return;
                     delete rankLineState.inflight[key];
                     const st = rankLineState.zones[key];
                     if (json && json.code === 200 && json.data) {
                         const data = normalizeRankLineData(json.data, key);
-                        rankLineState.zones[key] = { status: 'ok', data: data, fetchedAt: Date.now(), fromCache: false };
+                        rankLineState.zones[key] = { status: 'ok', data: data, fetchedAt: Date.now(), fromCache: false, check: validateRankLineData(data) };
                         saveRankLineCacheEntry(heroName, key, data);
                     } else if (json && json.code === 400) {
                         rankLineState.zones[key] = { status: 'notfound' };
@@ -10393,8 +10569,8 @@
             // 请将这个地址替换为你自己的版本信息文件地址
             versionUrl: './version.json',
             // 当前版本
-            currentVersion: '6.1-v1',
-            currentVersionName: 'v6.1-v1'
+            currentVersion: '6.2-v1',
+            currentVersionName: 'v6.2-v1'
         };
         
         // 最新版本信息缓存
