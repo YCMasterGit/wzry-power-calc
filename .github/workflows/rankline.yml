@@ -1,0 +1,46 @@
+name: 定时抓取英雄上榜线
+
+on:
+  schedule:
+    # 每 3 小时的第 17 分钟抓一次（UTC 时间，折合北京时间 03:17 / 06:17 / 09:17 …）
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/fetch_rankline.mjs'
+      - '.github/workflows/rankline.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rankline-fetch
+  cancel-in-progress: false
+
+jobs:
+  fetch-rankline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 拉取仓库
+        uses: actions/checkout@v4
+
+      - name: 准备 Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 抓取四区上榜线快照
+        run: node scripts/fetch_rankline.mjs
+
+      - name: 数据有变化才提交回仓库
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rankline.json
+          if git diff --cached --quiet; then
+            echo "rankline.json 无变化，跳过提交"
+          else
+            git commit -m "chore(data): 更新英雄上榜线快照 $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push
+          fi
