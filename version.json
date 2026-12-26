@@ -1,13 +1,27 @@
 {
-  "latestVersion": "6.0-v1",
-  "latestVersionName": "v6.0-v1",
-  "versionCode": 60,
+  "latestVersion": "6.1-v1",
+  "latestVersionName": "v6.1-v1",
+  "versionCode": 61,
   "releaseDate": "2026-12-26",
-  "fileSize": "520KB",
+  "fileSize": "557KB",
   "forceFullUpdate": false,
   "htmlUrl": "https://king-battle-power-calculation-updates.oss-cn-hangzhou.aliyuncs.com/calculator.html",
-  "downloadUrl": "https://king-battle-power-calculation-updates.oss-cn-hangzhou.aliyuncs.com/wzry_power_calc_v6.0-v1.zip",
+  "downloadUrl": "https://king-battle-power-calculation-updates.oss-cn-hangzhou.aliyuncs.com/wzry_power_calc_v6.1-v1.zip",
   "changelog": [
+    {
+      "version": "6.1-v1",
+      "versionName": "v6.1-v1",
+      "date": "2026-12-26",
+      "type": "大版本",
+      "changes": [
+        "🏆 英雄上榜分数线模块：计算页英雄选择区下方新增「四区最低上榜线」卡片，跟随当前所选英雄自动查询安卓QQ / 安卓微信 / 苹果QQ / 苹果微信四个大区，展示国标（全服第100名）与金标省标、银标市标、铜标县区标四条线及对应地区名和数据更新时间；点标签即切区，并记住上次查看的大区",
+        "🎯 与实时计算战力对比：结果区计算出战力后，实时对比所选大区的四条上榜线——已达线的档位卡片金色高亮并标注「已达线 ✓」，下方给出“高于最低 X 标线 +N”或“距最低 X 标线还差 N”的差距提示，改动任何输入即时刷新",
+        "📦 本地缓存与弱网容错：查询结果本地缓存 6 小时，6 小时内再次打开秒开且不发请求；支持手动刷新强制重查；网络抖动时自动重试（单次 6 秒超时、最多 2 次），刷新失败保留上次缓存并标注「刷新失败，显示上次缓存」，首次查询失败给出中文友好原因与「重新查询」按钮，不影响其他计算功能；缓存损坏自动回退网络查询",
+        "🆕 新英雄容错：接口暂未收录的英雄（如 S46 伏鹤等）显示「暂未收录」友好说明而非报错；已逐一探测全部 141 个英雄名，134 个可查，接口返回英雄名与本地数据完全一致，无需别名映射",
+        "📱 响应式与双主题：宽屏（≥1024px）模块跨全宽展示；手机端（360-430px）四区标签与四张线卡自动 2 列排布，无横向溢出、无文字截断；暗色/亮色主题分别配色（国标金、金标橙、银标银、铜标铜），加载中有骨架屏占位",
+        "🧪 测试与发布：新增 24 条单元测试断言（合计 142 条全部通过），并完成 57 项 headless Edge 真实流程 E2E（加载 / 切区 / 切英雄 / 未收录 / 回退缓存 / 手动刷新 / 失败恢复 / 缓存损坏 / 360px 布局）；版本号统一为 v6.1-v1，同步更新 version.json、PWA 缓存版本与整包 wzry_power_calc_v6.1-v1.zip"
+      ]
+    },
     {
       "version": "6.0-v1",
       "versionName": "v6.0-v1",

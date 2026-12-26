@@ -13,7 +13,7 @@
     <script>
     // 版本号（放在文件开头供APP读取判断是否需要更新）
     var __APP_VERSION__ = {
-        currentVersion: '6.0-v1'
+        currentVersion: '6.1-v1'
     };
     </script>
     <script>
@@ -2820,6 +2820,270 @@
             color: var(--text-muted);
         }
 
+        /* ============================================================
+           英雄上榜分数线模块（四区最低上榜线）
+           ============================================================ */
+        .rankline-section {
+            --rk-guo: #ffd700;
+            --rk-jin: #ffc24d;
+            --rk-yin: #c7d2e3;
+            --rk-tong: #e0995f;
+            --rk-good: #6ee7a0;
+            --rk-tile-bg: rgba(0, 0, 0, 0.20);
+            --rk-guo-soft: rgba(255, 215, 0, 0.16);
+            --rk-jin-soft: rgba(255, 194, 77, 0.16);
+            --rk-yin-soft: rgba(199, 210, 227, 0.15);
+            --rk-tong-soft: rgba(224, 153, 95, 0.18);
+            background: var(--bg-surface-1);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 12px 14px 10px;
+            margin-bottom: var(--space-5);
+        }
+        [data-theme="light"] .rankline-section {
+            --rk-guo: #9a6b00;
+            --rk-jin: #a86400;
+            --rk-yin: #4f607a;
+            --rk-tong: #96501c;
+            --rk-good: #0f8a45;
+            --rk-tile-bg: rgba(255, 255, 255, 0.78);
+            --rk-guo-soft: rgba(217, 154, 0, 0.16);
+            --rk-jin-soft: rgba(200, 120, 0, 0.14);
+            --rk-yin-soft: rgba(79, 96, 122, 0.12);
+            --rk-tong-soft: rgba(150, 80, 28, 0.14);
+        }
+        .rankline-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 2px;
+        }
+        .rankline-head-main { min-width: 0; }
+        .rankline-title {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px 8px;
+            font-size: var(--fs-md);
+            font-weight: var(--fw-bold);
+            color: var(--color-primary);
+            line-height: 1.3;
+        }
+        .rankline-hero {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-primary);
+            background: var(--bg-surface-2);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-pill);
+            padding: 0 8px;
+            margin-right: 6px;
+            line-height: 1.6;
+            vertical-align: baseline;
+            max-width: 100%;
+        }
+        .rankline-sub {
+            margin: 0 0 8px;
+            font-size: 11px;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+        .rankline-refresh {
+            flex-shrink: 0;
+            padding: 5px 12px;
+            border-radius: var(--radius-pill);
+            border: 1px solid var(--border-primary);
+            background: transparent;
+            color: var(--color-primary);
+            font-size: 12px;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background var(--dur-fast) var(--ease-standard), opacity var(--dur-fast);
+        }
+        .rankline-refresh:hover { background: var(--bg-surface-2); }
+        .rankline-refresh:disabled { opacity: 0.55; cursor: default; }
+        .rankline-tabs {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 5px;
+            margin-bottom: 8px;
+        }
+        .rankline-tab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1px;
+            padding: 4px 4px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-subtle);
+            background: var(--rk-tile-bg);
+            color: var(--text-secondary);
+            font-family: inherit;
+            cursor: pointer;
+            min-width: 0;
+            transition: border-color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard);
+        }
+        .rankline-tab:hover { border-color: var(--border-strong); }
+        .rankline-tab.active {
+            border-color: var(--color-primary);
+            background: var(--rk-guo-soft);
+            color: var(--text-primary);
+        }
+        .rankline-tab-name {
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.3;
+            white-space: nowrap;
+        }
+        .rankline-tab-sub {
+            max-width: 100%;
+            overflow: hidden;
+            font-size: 10px;
+            color: var(--text-muted);
+            line-height: 1.3;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+        .rankline-tab.active .rankline-tab-sub { color: var(--color-primary); }
+        .rankline-tiles {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .rankline-tile {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+            padding: 8px 10px 9px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-subtle);
+            border-top: 2px solid var(--rk-accent);
+            background: var(--rk-tile-bg);
+        }
+        .rankline-tile.rk-guo { --rk-accent: var(--rk-guo); --rk-accent-soft: var(--rk-guo-soft); }
+        .rankline-tile.rk-jin { --rk-accent: var(--rk-jin); --rk-accent-soft: var(--rk-jin-soft); }
+        .rankline-tile.rk-yin { --rk-accent: var(--rk-yin); --rk-accent-soft: var(--rk-yin-soft); }
+        .rankline-tile.rk-tong { --rk-accent: var(--rk-tong); --rk-accent-soft: var(--rk-tong-soft); }
+        .rankline-tile.is-hit { border-color: var(--rk-accent); }
+        .rankline-tile-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+        .rankline-badge {
+            flex-shrink: 0;
+            padding: 1px 7px;
+            border-radius: var(--radius-pill);
+            background: var(--rk-accent-soft);
+            color: var(--rk-accent);
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.5;
+        }
+        .rankline-num {
+            font-size: 20px;
+            font-weight: 800;
+            line-height: 1.25;
+            color: var(--text-primary);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.2px;
+        }
+        .rankline-note {
+            font-size: 11px;
+            line-height: 1.35;
+            color: var(--text-tertiary);
+            overflow-wrap: anywhere;
+        }
+        .rankline-hit-tag {
+            margin-left: auto;
+            flex-shrink: 0;
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--rk-good);
+        }
+        .rankline-meta {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 2px 10px;
+            margin-top: 8px;
+            font-size: 10.5px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+        .rankline-tiles .rankline-meta { grid-column: 1 / -1; }
+        .rankline-state {
+            grid-column: 1 / -1;
+            padding: 16px 10px;
+            border-radius: var(--radius-md);
+            border: 1px dashed var(--border-subtle);
+            background: var(--rk-tile-bg);
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+        .rankline-state strong { color: var(--text-primary); }
+        .rankline-state-sub { display: block; margin-top: 2px; font-size: 11px; color: var(--text-muted); }
+        .rankline-state-btn {
+            margin-top: 8px;
+            padding: 5px 16px;
+            border-radius: var(--radius-pill);
+            border: 1px solid var(--border-primary);
+            background: transparent;
+            color: var(--color-primary);
+            font-size: 12px;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        .rankline-state-btn:hover { background: var(--bg-surface-2); }
+        .rankline-skeleton { cursor: default; }
+        .rankline-skel-line {
+            height: 12px;
+            border-radius: 6px;
+            background: var(--bg-surface-2);
+            animation: rkPulse 1.1s ease-in-out infinite;
+        }
+        .rankline-skel-line.w40 { width: 40%; }
+        .rankline-skel-line.w70 { width: 70%; }
+        .rankline-skel-num {
+            height: 24px;
+            width: 62%;
+            margin: 3px 0;
+            border-radius: 6px;
+            background: var(--bg-surface-2);
+            animation: rkPulse 1.1s ease-in-out infinite;
+        }
+        @keyframes rkPulse {
+            0%, 100% { opacity: 0.45; }
+            50% { opacity: 0.95; }
+        }
+        .rankline-compare {
+            margin-top: 10px;
+            padding: 8px 10px;
+            border-radius: var(--radius-md);
+            border: 1px dashed var(--border-subtle);
+            background: var(--bg-surface-1);
+            font-size: 12px;
+            line-height: 1.55;
+            color: var(--text-secondary);
+            overflow-wrap: anywhere;
+        }
+        .rankline-compare.is-hit {
+            border-style: solid;
+            border-color: var(--border-primary);
+            color: var(--text-primary);
+        }
+        .rankline-foot {
+            margin-top: 8px;
+            font-size: 10.5px;
+            line-height: 1.55;
+            color: var(--text-muted);
+        }
+        @media (min-width: 620px) {
+            .rankline-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+            .rankline-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
                 animation-duration: 0.01ms !important;
@@ -2844,6 +3108,7 @@
             .container > h1,
             .container > .season-switch,
             .container > .hero-selector,
+            .container > .rankline-section,
             .container > .planning-section {
                 grid-column: 1 / -1;
             }
@@ -3176,7 +3441,7 @@
     </div>
     
     <div class="container">
-        <h1>⚔️ 王者荣耀<span id="seasonTitleLabel">S45</span>战力计算器 <span id="versionDisplay" style="font-size: 14px; color: #ffd700; opacity: 0.8; margin-left: 8px; display: inline-block; white-space: nowrap;">v6.0-v1</span></h1>
+        <h1>⚔️ 王者荣耀<span id="seasonTitleLabel">S45</span>战力计算器 <span id="versionDisplay" style="font-size: 14px; color: #ffd700; opacity: 0.8; margin-left: 8px; display: inline-block; white-space: nowrap;">v6.1-v1</span></h1>
 
         <!-- 赛季数据切换 -->
         <div class="season-switch" id="seasonSwitch">
@@ -3220,6 +3485,19 @@
                 </div>
             </div>
         </div>
+        
+        <!-- 英雄上榜分数线：四区最低上榜线（跟随上方所选英雄） -->
+        <section class="rankline-section" id="rankLineSection" aria-labelledby="rankLineTitle">
+            <div class="rankline-head">
+                <div class="rankline-title" id="rankLineTitle">🏆 英雄上榜分数线</div>
+                <button type="button" class="rankline-refresh" id="rankLineRefreshBtn" onclick="refreshRankLines()" aria-label="重新查询四区上榜分数线">↻ 刷新</button>
+            </div>
+            <div class="rankline-sub"><span class="rankline-hero" id="rankLineHero">孙权</span>四区最低上榜线 · 每日更新</div>
+            <div class="rankline-tabs" id="rankLineTabs" role="tablist" aria-label="选择大区"></div>
+            <div class="rankline-tiles" id="rankLineBody" role="tabpanel" aria-live="polite"></div>
+            <div class="rankline-compare" id="rankLineCompare"></div>
+            <div class="rankline-foot" id="rankLineFoot">口径：国标＝全服第 100 名战力线；金标（省标）/ 银标（市标）/ 铜标（县区标）＝该区最低省份 / 城市 / 区县线，是全区“最容易上榜”的最低值，不是所在地区线。数据来自第三方公开接口（sapi.run），每日更新，仅供参考。</div>
+        </section>
         
         <div class="input-group">
             <label for="rankSelect">当前排位赛段位（用于计算表现分上限）</label>
@@ -3970,6 +4248,7 @@
             updateHeroTabUI(currentHeroTab);
             renderHeroGrid(currentHeroTab);
             if (typeof refreshDockHero === 'function') refreshDockHero();
+            if (typeof handleRankLineHeroChange === 'function') handleRankLineHeroChange();
         }
 
         function setSeasonMode(mode) {
@@ -4144,6 +4423,7 @@
                 // 重新渲染网格（更新选中状态）
                 renderHeroGrid(type);
                 if (typeof refreshDockHero === 'function') refreshDockHero();
+                if (typeof handleRankLineHeroChange === 'function') handleRankLineHeroChange();
             }
         }
         
@@ -5147,6 +5427,7 @@
             const dock = document.getElementById('liveDock');
             if (dock) dock.style.display = 'none';
             document.body.classList.remove('has-live-dock');
+            if (typeof refreshRankLineCompare === 'function') refreshRankLineCompare();
         }
 
         // ============================================================
@@ -5345,6 +5626,8 @@
                     { label: '挑战赛', value: challengePart, color: WzryCharts.cssVar('--color-danger', '#ff6b6b') }
                 ], Math.round(sum).toLocaleString(), '总战力');
             }
+            // 结果区显隐由调用方在此之后设置，这里等一拍再刷新上榜线对比
+            if (typeof refreshRankLineCompare === 'function') setTimeout(refreshRankLineCompare, 0);
         }
 
         function getLiveValidationMessage() {
@@ -8045,6 +8328,9 @@
                 // 初始化实时计算（输入变化自动出结果，保存按钮显式落库）
                 initLiveCalculator();
 
+                // 初始化英雄上榜分数线模块（四区最低上榜线，跟随当前英雄）
+                initRankLineModule();
+
                 // 窗口尺寸变化时重绘图表（防抖），避免 canvas 拉伸模糊
                 let resizeTimer = null;
                 window.addEventListener('resize', function () {
@@ -9285,6 +9571,7 @@
             currentHeroTab = record.hero.type;
             updateHeroTabUI(currentHeroTab);
             try { localStorage.setItem('selectedHero', JSON.stringify(currentHero)); } catch (e) {}
+            if (typeof handleRankLineHeroChange === 'function') handleRankLineHeroChange();
         }
 
         // 清掉之前确认的周末衰减状态，避免切换/载入记录后沿用旧扣除
@@ -9595,6 +9882,510 @@
             setTimeout(showSidebarGuide, 1000);
         }
         
+        // ============================================================
+        // 英雄上榜分数线模块（四区最低上榜线）
+        // 数据源：公开接口 https://www.sapi.run/hero/select.php?hero=英雄名&type=区服
+        // 区服：aqq 安卓QQ / awx 安卓微信 / iqq 苹果QQ / iwx 苹果微信
+        // 说明：接口返回的是各区「全区最低」的国标/省标/市标/县区标线，仅供参考
+        // ============================================================
+        const RANK_LINE_ZONES = [
+            { key: 'aqq', label: '安卓QQ' },
+            { key: 'awx', label: '安卓微信' },
+            { key: 'iqq', label: '苹果QQ' },
+            { key: 'iwx', label: '苹果微信' }
+        ];
+        const RANK_LINE_API = 'https://www.sapi.run/hero/select.php';
+        const RANK_LINE_CACHE_KEY = 'wzry_rankline_cache_v1';
+        const RANK_LINE_ZONE_KEY = 'wzry_rankline_zone';
+        const RANK_LINE_CACHE_TTL = 6 * 60 * 60 * 1000;   // 6 小时内复用本地缓存
+        const RANK_LINE_CACHE_MAX = 80;                   // 缓存最多保留 80 条（英雄×区服）
+        const RANK_LINE_TIMEOUT = 6000;                   // 单次请求超时（毫秒）
+        const RANK_LINE_MAX_ATTEMPTS = 2;                 // 偶发 DNS 抖动时自动重试，最多请求 2 次
+
+        let rankLineActiveZone = 'aqq';
+        let rankLineState = { hero: '', seq: 0, zones: {}, inflight: {} };
+
+        function rkEscapeHtml(v) {
+            return String(v == null ? '' : v)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function rkToInt(v) {
+            if (typeof v === 'number' && isFinite(v)) return Math.max(0, Math.round(v));
+            const n = parseInt(String(v == null ? '' : v).replace(/[^\d]/g, ''), 10);
+            return isNaN(n) ? 0 : Math.max(0, n);
+        }
+
+        function rkFormatNumber(n) {
+            const num = rkToInt(n);
+            return num > 0 ? num.toLocaleString('en-US') : '—';
+        }
+
+        function rkFormatUpdateTime(str) {
+            const m = String(str || '').match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})\s+(\d{1,2}):(\d{2})/);
+            if (!m) return String(str || '').trim() || '未知';
+            const mm = ('0' + m[2]).slice(-2);
+            const dd = ('0' + m[3]).slice(-2);
+            const hh = ('0' + m[4]).slice(-2);
+            return mm + '-' + dd + ' ' + hh + ':' + m[5];
+        }
+
+        // 把接口返回的 data 规整为统一结构（字段可能是数字也可能是字符串）
+        function normalizeRankLineData(raw, zoneKey) {
+            const d = raw || {};
+            return {
+                zone: zoneKey || '',
+                hero: String(d.name || '').trim(),
+                platform: String(d.platform || '').trim(),
+                guobiao: rkToInt(d.guobiao),
+                province: { name: String(d.province || '').trim(), power: rkToInt(d.provincePower) },
+                city: { name: String(d.city || '').trim(), power: rkToInt(d.cityPower) },
+                area: { name: String(d.area || '').trim(), power: rkToInt(d.areaPower) },
+                updateTime: String(d.updatetime || '').trim()
+            };
+        }
+
+        // 四条线按战力从低到高排（正常为 铜→银→金→国），过滤掉 ≤0 的无效值
+        function rankLineThresholds(data) {
+            if (!data) return [];
+            const list = [
+                { key: 'area', name: '铜标', power: rkToInt(data.area && data.area.power) },
+                { key: 'city', name: '银标', power: rkToInt(data.city && data.city.power) },
+                { key: 'province', name: '金标', power: rkToInt(data.province && data.province.power) },
+                { key: 'guobiao', name: '国标', power: rkToInt(data.guobiao) }
+            ].filter(function (t) { return t.power > 0; });
+            list.sort(function (a, b) { return a.power - b.power; });
+            return list;
+        }
+
+        // 当前计算战力 vs 该区上榜线：命中最高哪条线、距下一条线还差多少
+        function comparePowerWithRankLine(power, data) {
+            const p = Math.round(Number(power) || 0);
+            const list = rankLineThresholds(data);
+            let reached = null;
+            let next = null;
+            list.forEach(function (t) {
+                if (p >= t.power) reached = t;
+                else if (!next) next = t;
+            });
+            return {
+                power: p,
+                reached: reached,
+                reachedGap: reached ? p - reached.power : null,
+                next: next,
+                nextGap: next ? next.power - p : null
+            };
+        }
+
+        function buildRankLineCompareText(power, data) {
+            const r = comparePowerWithRankLine(power, data);
+            const fmt = function (n) { return rkToInt(n).toLocaleString('en-US'); };
+            if (!r.reached && !r.next) return '暂无可对比的上榜线数据';
+            if (!r.reached) {
+                return '当前计算战力 ' + fmt(r.power) + ' · 距最低' + r.next.name + '线还差 ' + fmt(r.nextGap);
+            }
+            if (!r.next) {
+                return '当前计算战力 ' + fmt(r.power) + ' · 高于最低' + r.reached.name + '线 +' + fmt(r.reachedGap);
+            }
+            return '当前计算战力 ' + fmt(r.power) + ' · 高于最低' + r.reached.name + '线 +' + fmt(r.reachedGap)
+                + '，距最低' + r.next.name + '线还差 ' + fmt(r.nextGap);
+        }
+
+        // 取当前实时计算出来的战力（结果区未显示时返回 null）
+        function getCurrentCalcPower() {
+            const box = document.getElementById('resultBox');
+            if (!box || box.style.display === 'none') return null;
+            const el = document.getElementById('totalPower');
+            if (!el) return null;
+            const raw = String(el.textContent || '');
+            if (!/\d/.test(raw)) return null;
+            const n = parseInt(raw.replace(/[^\d]/g, ''), 10);
+            return (isNaN(n) || n <= 0) ? null : n;
+        }
+
+        function getRankLineCache() {
+            try {
+                const raw = localStorage.getItem(RANK_LINE_CACHE_KEY);
+                if (raw) {
+                    const obj = JSON.parse(raw);
+                    if (obj && obj.entries && typeof obj.entries === 'object') return obj;
+                }
+            } catch (e) {}
+            return { entries: {} };
+        }
+
+        function saveRankLineCacheEntry(heroName, zoneKey, data) {
+            try {
+                const cache = getRankLineCache();
+                cache.entries[heroName + '|' + zoneKey] = { data: data, ts: Date.now() };
+                const keys = Object.keys(cache.entries);
+                if (keys.length > RANK_LINE_CACHE_MAX) {
+                    keys.sort(function (a, b) { return (cache.entries[a].ts || 0) - (cache.entries[b].ts || 0); });
+                    while (keys.length > RANK_LINE_CACHE_MAX) delete cache.entries[keys.shift()];
+                }
+                localStorage.setItem(RANK_LINE_CACHE_KEY, JSON.stringify(cache));
+            } catch (e) { /* 隐私模式或存储已满：缓存失败不影响查询 */ }
+        }
+
+        // 带超时的 JSON 请求：成功 resolve 接口 JSON；失败 reject { kind, message }
+        function rkFetchJson(url, timeoutMs) {
+            return new Promise(function (resolve, reject) {
+                let settled = false;
+                let timer = null;
+                let ctrl = null;
+                try { if (typeof AbortController !== 'undefined') ctrl = new AbortController(); } catch (e) {}
+                function finish(fn, value) {
+                    if (settled) return;
+                    settled = true;
+                    if (timer) clearTimeout(timer);
+                    fn(value);
+                }
+                timer = setTimeout(function () {
+                    try { if (ctrl) ctrl.abort(); } catch (e) {}
+                    finish(reject, { kind: 'timeout', message: '请求超时' });
+                }, timeoutMs || RANK_LINE_TIMEOUT);
+                if (typeof fetch !== 'function') {
+                    finish(reject, { kind: 'network', message: '当前环境不支持网络请求' });
+                    return;
+                }
+                const opts = { cache: 'no-store' };
+                if (ctrl) opts.signal = ctrl.signal;
+                fetch(url, opts).then(function (res) {
+                    if (!res.ok) { finish(reject, { kind: 'server', message: 'HTTP ' + res.status }); return null; }
+                    return res.text().then(function (text) {
+                        let json = null;
+                        try { json = JSON.parse(text); } catch (e) {}
+                        if (!json) { finish(reject, { kind: 'server', message: '返回数据格式异常' }); return; }
+                        finish(resolve, json);
+                    });
+                }).catch(function (err) {
+                    finish(reject, { kind: 'network', message: (err && err.message) || '网络错误' });
+                });
+            });
+        }
+
+        // 校园网/公共 DNS 偶发抖动：失败后短暂等待自动重试，避免整个模块直接报错
+        function rkFetchJsonWithRetry(url, timeoutMs, maxAttempts) {
+            const total = Math.max(1, maxAttempts || 1);
+            let attempt = 0;
+            function run() {
+                attempt += 1;
+                return rkFetchJson(url, timeoutMs).catch(function (err) {
+                    if (attempt < total) {
+                        const wait = 300 * attempt + Math.floor(Math.random() * 250);
+                        return new Promise(function (resolve) { setTimeout(resolve, wait); }).then(run);
+                    }
+                    throw err;
+                });
+            }
+            return run();
+        }
+
+        function getRankLineZoneMeta(key) {
+            for (let i = 0; i < RANK_LINE_ZONES.length; i++) {
+                if (RANK_LINE_ZONES[i].key === key) return RANK_LINE_ZONES[i];
+            }
+            return RANK_LINE_ZONES[0];
+        }
+
+        function renderRankLineHeader() {
+            const heroEl = document.getElementById('rankLineHero');
+            if (heroEl) heroEl.textContent = (typeof currentHero !== 'undefined' && currentHero && currentHero.name) ? currentHero.name : '—';
+        }
+
+        function updateRankLineRefreshBtn() {
+            const btn = document.getElementById('rankLineRefreshBtn');
+            if (!btn) return;
+            const busy = Object.keys(rankLineState.inflight || {}).length > 0;
+            btn.disabled = busy;
+            btn.textContent = busy ? '刷新中…' : '↻ 刷新';
+        }
+
+        function renderRankLineTabs() {
+            const wrap = document.getElementById('rankLineTabs');
+            if (!wrap) return;
+            let html = '';
+            RANK_LINE_ZONES.forEach(function (z) {
+                const st = rankLineState.zones[z.key] || { status: 'loading' };
+                let sub = '查询中…';
+                if (st.status === 'ok' && st.data) {
+                    sub = (rankLineState.inflight && rankLineState.inflight[z.key]) ? '更新中…' : ('国标 ' + rkFormatNumber(st.data.guobiao));
+                } else if (st.status === 'notfound') {
+                    sub = '暂未收录';
+                } else if (st.status === 'error') {
+                    sub = '查询失败';
+                }
+                const active = z.key === rankLineActiveZone;
+                const tabTitle = z.label + (st.status === 'ok' && st.data ? ' · 国标 ' + rkFormatNumber(st.data.guobiao) : '');
+                html += '<button type="button" class="rankline-tab' + (active ? ' active' : '') + '" role="tab" aria-selected="' + (active ? 'true' : 'false') + '" data-zone="' + z.key + '" title="' + rkEscapeHtml(tabTitle) + '" onclick="setRankLineZone(\'' + z.key + '\')">'
+                    + '<span class="rankline-tab-name">' + rkEscapeHtml(z.label) + '</span>'
+                    + '<span class="rankline-tab-sub">' + rkEscapeHtml(sub) + '</span>'
+                    + '</button>';
+            });
+            wrap.innerHTML = html;
+        }
+
+        function renderRankLineBody() {
+            const body = document.getElementById('rankLineBody');
+            if (!body) return;
+            const zone = getRankLineZoneMeta(rankLineActiveZone);
+            const st = rankLineState.zones[zone.key] || { status: 'loading' };
+            const heroName = rkEscapeHtml(rankLineState.hero || '');
+
+            if (st.status === 'loading') {
+                let sk = '';
+                for (let i = 0; i < 4; i++) {
+                    sk += '<div class="rankline-tile rankline-skeleton" aria-hidden="true">'
+                        + '<div class="rankline-skel-line w40"></div>'
+                        + '<div class="rankline-skel-num"></div>'
+                        + '<div class="rankline-skel-line w70"></div>'
+                        + '</div>';
+                }
+                body.innerHTML = sk;
+                return;
+            }
+
+            if (st.status === 'notfound') {
+                body.innerHTML = '<div class="rankline-state"><strong>' + heroName + '</strong> 暂未收录「' + rkEscapeHtml(zone.label) + '」上榜数据'
+                    + '<span class="rankline-state-sub">新英雄或国际服英雄可能延后同步（如伏鹤需等 S46 上线后）</span>'
+                    + '<button type="button" class="rankline-state-btn" onclick="refreshRankLines()">重新查询</button></div>';
+                return;
+            }
+
+            if (st.status === 'error') {
+                let why = '网络异常，请稍后重试';
+                if (st.kind === 'offline') why = '当前处于离线状态，联网后可查询';
+                else if (st.kind === 'timeout') why = '请求超时，请稍后重试';
+                else if (st.kind === 'network') why = '网络连接失败，请检查网络后重试';
+                else if (st.message) why = '接口返回异常（' + st.message + '）';
+                body.innerHTML = '<div class="rankline-state"><strong>上榜线查询失败</strong>'
+                    + '<span class="rankline-state-sub">' + rkEscapeHtml(why) + '；其他计算功能不受影响</span>'
+                    + '<button type="button" class="rankline-state-btn" onclick="refreshRankLines()">重新查询</button></div>';
+                return;
+            }
+
+            const d = st.data || {};
+            const power = getCurrentCalcPower();
+            const tiles = [
+                { tier: 'guobiao', cls: 'rk-guo', badge: '国标', num: d.guobiao, note: '全服第 100 名' },
+                { tier: 'province', cls: 'rk-jin', badge: '金标', num: d.province && d.province.power, note: '最低省份：' + ((d.province && d.province.name) || '—') },
+                { tier: 'city', cls: 'rk-yin', badge: '银标', num: d.city && d.city.power, note: '最低城市：' + ((d.city && d.city.name) || '—') },
+                { tier: 'area', cls: 'rk-tong', badge: '铜标', num: d.area && d.area.power, note: '最低区县：' + ((d.area && d.area.name) || '—') }
+            ];
+            let html = '';
+            tiles.forEach(function (t) {
+                const num = rkToInt(t.num);
+                const hit = power != null && num > 0 && power >= num;
+                html += '<div class="rankline-tile ' + t.cls + (hit ? ' is-hit' : '') + '" data-tier="' + t.tier + '">'
+                    + '<div class="rankline-tile-top"><span class="rankline-badge">' + t.badge + '</span>'
+                    + '<span class="rankline-hit-tag"' + (hit ? '' : ' hidden') + '>已达线 ✓</span></div>'
+                    + '<div class="rankline-num">' + rkFormatNumber(num) + '</div>'
+                    + '<div class="rankline-note">' + rkEscapeHtml(t.note) + '</div>'
+                    + '</div>';
+            });
+            html += '<div class="rankline-meta">'
+                + '<span>数据更新于 ' + rkEscapeHtml(rkFormatUpdateTime(d.updateTime)) + (st.fromCache ? ' · 本地缓存' : '') + '</span>'
+                + (st.refreshError ? '<span>⚠ 刷新失败，显示上次缓存</span>' : '')
+                + '</div>';
+            body.innerHTML = html;
+        }
+
+        // 根据当前计算战力刷新四张线的“已达线”高亮（power 为空表示暂无计算战力）
+        function applyRankLineHitState(data, power) {
+            const body = document.getElementById('rankLineBody');
+            if (!body || !data) return;
+            const vals = {
+                guobiao: rkToInt(data.guobiao),
+                province: rkToInt(data.province && data.province.power),
+                city: rkToInt(data.city && data.city.power),
+                area: rkToInt(data.area && data.area.power)
+            };
+            const tiles = body.querySelectorAll('.rankline-tile[data-tier]');
+            for (let i = 0; i < tiles.length; i++) {
+                const tile = tiles[i];
+                const val = vals[tile.getAttribute('data-tier')] || 0;
+                const hit = power != null && val > 0 && power >= val;
+                tile.classList.toggle('is-hit', hit);
+                const tag = tile.querySelector('.rankline-hit-tag');
+                if (tag) tag.hidden = !hit;
+            }
+        }
+
+        function refreshRankLineCompare() {
+            const el = document.getElementById('rankLineCompare');
+            if (!el) return;
+            const zone = getRankLineZoneMeta(rankLineActiveZone);
+            const st = rankLineState.zones[zone.key];
+            el.classList.remove('is-hit');
+            if (!st || st.status !== 'ok' || !st.data) {
+                if (st && st.status === 'loading') {
+                    el.textContent = '正在查询「' + (rankLineState.hero || '') + '」' + zone.label + '上榜线…';
+                } else if (st && st.status === 'notfound') {
+                    el.textContent = '该英雄暂未收录' + zone.label + '上榜线，无法对比当前战力';
+                } else if (st && st.status === 'error') {
+                    el.textContent = '上榜线查询失败，暂无法对比当前战力';
+                } else {
+                    el.textContent = '';
+                }
+                return;
+            }
+            const power = getCurrentCalcPower();
+            applyRankLineHitState(st.data, power);
+            if (power == null) {
+                el.textContent = '💡 填入「英雄基础表现分」后，自动对比当前战力与' + zone.label + '上榜线的差距';
+                return;
+            }
+            const r = comparePowerWithRankLine(power, st.data);
+            el.textContent = buildRankLineCompareText(power, st.data) + '（' + zone.label + '）';
+            if (r.reached) el.classList.add('is-hit');
+        }
+
+        function setRankLineZone(key) {
+            if (!rankLineState.zones[key] || key === rankLineActiveZone) return;
+            rankLineActiveZone = key;
+            try { localStorage.setItem(RANK_LINE_ZONE_KEY, key); } catch (e) {}
+            renderRankLineTabs();
+            renderRankLineBody();
+            refreshRankLineCompare();
+            try { if (typeof playClickSound === 'function') playClickSound('click'); } catch (e) {}
+        }
+
+        function refreshRankLines() {
+            if (Object.keys(rankLineState.inflight || {}).length > 0) return;
+            loadRankLines(true);
+        }
+
+        function handleRankLineHeroChange() {
+            renderRankLineHeader();
+            loadRankLines(false);
+        }
+
+        function initRankLineModule() {
+            try {
+                const saved = localStorage.getItem(RANK_LINE_ZONE_KEY);
+                if (saved) {
+                    for (let i = 0; i < RANK_LINE_ZONES.length; i++) {
+                        if (RANK_LINE_ZONES[i].key === saved) { rankLineActiveZone = saved; break; }
+                    }
+                }
+            } catch (e) {}
+            renderRankLineHeader();
+            loadRankLines(false);
+            refreshRankLineCompare();
+        }
+
+        function loadRankLines(force) {
+            const heroName = (typeof currentHero !== 'undefined' && currentHero && currentHero.name) ? currentHero.name : '';
+            if (!heroName) return;
+            const heroChanged = rankLineState.hero !== heroName;
+            if (heroChanged) {
+                rankLineState.hero = heroName;
+                rankLineState.zones = {};
+                rankLineState.inflight = {};
+                rankLineState.seq += 1;
+            }
+            if (!force && !heroChanged) {
+                if (Object.keys(rankLineState.inflight || {}).length > 0) return;
+                const settled = RANK_LINE_ZONES.every(function (z) {
+                    const st = rankLineState.zones[z.key];
+                    return st && ((st.status === 'ok' && !st.stale && !st.refreshError) || st.status === 'notfound');
+                });
+                if (settled) return;
+            }
+            if (force && !heroChanged) rankLineState.seq += 1;   // 作废仍在途的旧请求
+            const seq = rankLineState.seq;
+
+            const cache = getRankLineCache();
+            const now = Date.now();
+            const pending = [];
+            rankLineState.inflight = {};
+
+            RANK_LINE_ZONES.forEach(function (z) {
+                let st = rankLineState.zones[z.key];
+                if (!st) {
+                    const c = cache.entries[heroName + '|' + z.key];
+                    if (c && c.data) {
+                        st = { status: 'ok', data: c.data, fetchedAt: c.ts || 0, fromCache: true, stale: (now - (c.ts || 0)) >= RANK_LINE_CACHE_TTL };
+                    } else {
+                        st = { status: 'loading' };
+                    }
+                    rankLineState.zones[z.key] = st;
+                }
+                const hasOk = st.status === 'ok';
+                const needFetch = force || !hasOk || !!st.stale;
+                if (needFetch) {
+                    pending.push(z.key);
+                    rankLineState.inflight[z.key] = true;
+                    if (hasOk) {
+                        delete st.refreshError;
+                    } else {
+                        rankLineState.zones[z.key] = { status: 'loading' };
+                    }
+                }
+            });
+
+            renderRankLineHeader();
+            renderRankLineTabs();
+            renderRankLineBody();
+            refreshRankLineCompare();
+            updateRankLineRefreshBtn();
+
+            if (!pending.length) return;
+
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                pending.forEach(function (key) {
+                    delete rankLineState.inflight[key];
+                    const st = rankLineState.zones[key];
+                    if (st && st.status === 'ok') { st.refreshError = true; }
+                    else rankLineState.zones[key] = { status: 'error', kind: 'offline', message: '当前处于离线状态' };
+                });
+                renderRankLineTabs();
+                renderRankLineBody();
+                refreshRankLineCompare();
+                updateRankLineRefreshBtn();
+                return;
+            }
+
+            pending.forEach(function (key) {
+                const url = RANK_LINE_API + '?hero=' + encodeURIComponent(heroName) + '&type=' + key + '&_=' + now;
+                rkFetchJsonWithRetry(url, RANK_LINE_TIMEOUT, RANK_LINE_MAX_ATTEMPTS).then(function (json) {
+                    if (rankLineState.seq !== seq || rankLineState.hero !== heroName) return;
+                    delete rankLineState.inflight[key];
+                    const st = rankLineState.zones[key];
+                    if (json && json.code === 200 && json.data) {
+                        const data = normalizeRankLineData(json.data, key);
+                        rankLineState.zones[key] = { status: 'ok', data: data, fetchedAt: Date.now(), fromCache: false };
+                        saveRankLineCacheEntry(heroName, key, data);
+                    } else if (json && json.code === 400) {
+                        rankLineState.zones[key] = { status: 'notfound' };
+                    } else if (st && st.status === 'ok') {
+                        st.refreshError = true;
+                    } else {
+                        rankLineState.zones[key] = { status: 'error', kind: 'server', message: (json && json.msg) || '接口返回异常' };
+                    }
+                }, function (err) {
+                    if (rankLineState.seq !== seq || rankLineState.hero !== heroName) return;
+                    delete rankLineState.inflight[key];
+                    const st = rankLineState.zones[key];
+                    if (st && st.status === 'ok') {
+                        st.refreshError = true;
+                    } else {
+                        rankLineState.zones[key] = { status: 'error', kind: (err && err.kind) || 'network', message: (err && err.message) || '网络错误' };
+                    }
+                }).then(function () {
+                    if (rankLineState.seq !== seq || rankLineState.hero !== heroName) return;
+                    renderRankLineTabs();
+                    renderRankLineBody();
+                    refreshRankLineCompare();
+                    updateRankLineRefreshBtn();
+                });
+            });
+        }
+
         // ========== 版本更新 & 网络检测功能 ==========
         
         // 配置：云端版本信息地址（用户需要自己部署这个JSON文件）
@@ -9602,8 +10393,8 @@
             // 请将这个地址替换为你自己的版本信息文件地址
             versionUrl: './version.json',
             // 当前版本
-            currentVersion: '6.0-v1',
-            currentVersionName: 'v6.0-v1'
+            currentVersion: '6.1-v1',
+            currentVersionName: 'v6.1-v1'
         };
         
         // 最新版本信息缓存
