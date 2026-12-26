@@ -13,7 +13,7 @@
     <script>
     // 版本号（放在文件开头供APP读取判断是否需要更新）
     var __APP_VERSION__ = {
-        currentVersion: '6.4-v1'
+        currentVersion: '6.5-v1'
     };
     </script>
     <script>
@@ -3173,25 +3173,335 @@
             .container > .planning-section {
                 grid-column: 1 / -1;
             }
-            .container > .input-group,
-            .container > #peakRelatedUI,
-            .container > .live-hint,
-            .container > .calc-quick-actions {
-                grid-column: 1;
-            }
-            .container > #resultBox,
-            .container > .calculate-btn,
-            .container > .share-btn,
-            .container > .collapse-section {
-                grid-column: 2;
-            }
-            /* 结果区吸顶，长表单滚动时结果始终可见 */
-            .container > #resultBox {
-                position: sticky;
-                top: var(--space-4);
-            }
+            .dash-left { grid-column: 1; min-width: 0; }
+            .dash-right { grid-column: 2; min-width: 0; }
             .container > h1 { margin-bottom: var(--space-4); }
         }
+
+        /* ========== 亮色主题对比度修正（v6.5） ========== */
+        [data-theme="light"] {
+            --color-primary: #9a6300;
+            --color-primary-deep: #7a4f00;
+            --color-info: #0b5c8f;
+            --color-success: #067647;
+            --color-warning: #9a4a00;
+            --color-danger: #b3261e;
+            --text-muted: #52627c;
+            --text-link: #7a5200;
+            --text-inverse: #ffffff;
+        }
+        [data-theme="light"] h1 { color: #7a5200; text-shadow: none; }
+        [data-theme="light"] #versionDisplay { color: #7a5200 !important; opacity: 1 !important; }
+        [data-theme="light"] input::placeholder,
+        [data-theme="light"] textarea::placeholder { color: #6b7a93; opacity: 1; }
+        [data-theme="light"] select,
+        [data-theme="light"] input[type="number"],
+        [data-theme="light"] input[type="text"] { background: #ffffff; border-color: rgba(15,23,42,.18); }
+        [data-theme="light"] button:focus-visible,
+        [data-theme="light"] input:focus-visible,
+        [data-theme="light"] select:focus-visible { outline-color: #9a6300; }
+
+        /* 赛季切换 */
+        [data-theme="light"] .season-switch { background: #fffaf0; border-color: #e3c56b; }
+        [data-theme="light"] .season-switch.s46 { background: #eef6fd; border-color: #9ec9ec; }
+        [data-theme="light"] .season-switch-title { color: #7a5200; }
+        [data-theme="light"] .season-switch.s46 .season-switch-title { color: #0b4f7a; }
+        [data-theme="light"] .season-tabs { background: #ffffff; border: 1px solid rgba(15,23,42,.12); }
+        [data-theme="light"] .season-tab { color: #33415c; }
+        [data-theme="light"] .season-tab.active { background: #f0b400; color: #1a1a2e; }
+        [data-theme="light"] .season-switch.s46 .season-tab.active { background: #0b6fc4; color: #ffffff; }
+        [data-theme="light"] .season-switch-note { color: #3f4e68; }
+        [data-theme="light"] .season-switch.s46 .season-switch-note { color: #1e4f72; }
+        [data-theme="light"] .s46-chip { background: #dcecfa; border-color: #8fbfe6; color: #0b4f7a; }
+        [data-theme="light"] .s46-choose-btn { background: #fff4d6; border-color: #b98a1e; color: #6b4700; }
+
+        /* 英雄选择 */
+        [data-theme="light"] .hero-current { background: linear-gradient(135deg, #fff7e0, #fffdf8); border-color: #b98a1e; }
+        [data-theme="light"] .hero-current:hover { background: #fff4d6; border-color: #9a6300; box-shadow: 0 4px 12px rgba(154,99,0,.14); }
+        [data-theme="light"] .hero-name { color: #16203a; }
+        [data-theme="light"] .hero-type { color: #7a5200; opacity: 1; font-weight: 600; }
+        [data-theme="light"] .hero-arrow { color: #7a5200; opacity: 1; }
+        [data-theme="light"] .hero-panel { background: #ffffff; border-color: #b98a1e; box-shadow: 0 10px 30px rgba(15,23,42,.18); }
+        [data-theme="light"] .hero-tabs { border-bottom-color: rgba(185,138,30,.3); }
+        [data-theme="light"] .hero-tab { background: #f4f7fb; border-color: rgba(15,23,42,.15); color: #33415c; }
+        [data-theme="light"] .hero-tab:hover { background: #fff4d6; color: #7a5200; }
+        [data-theme="light"] .hero-tab.active { background: #f0b400; border-color: #b98a1e; color: #1a1a2e; }
+        [data-theme="light"] .hero-item:hover { background: #fff4d6; }
+        [data-theme="light"] .hero-item.selected { background: #fff0c7; border-color: #b98a1e; }
+        [data-theme="light"] .hero-item span { color: #24324d; }
+        [data-theme="light"] .hero-item.selected span { color: #6b4700; font-weight: 700; }
+        [data-theme="light"] .hero-search-wrap input { background: #ffffff; border-color: rgba(15,23,42,.18); color: #16203a; }
+        [data-theme="light"] .hero-search-wrap input::placeholder { color: #6b7a93; }
+        [data-theme="light"] .hero-search-clear { background: #eef2f7; color: #33415c; }
+        [data-theme="light"] .hero-empty { color: #52627c; }
+
+        /* 提示与校验 */
+        [data-theme="light"] .live-hint { background: #eaf4ff; border-color: #a9cfee; color: #1e4f72; }
+        [data-theme="light"] .live-hint.valid { background: #e7f7ee; border-color: #a5dcbc; color: #065f38; }
+        [data-theme="light"] .live-hint.warn { background: #fff4e0; border-color: #f0c27b; color: #8a3d00; }
+        [data-theme="light"] .quick-action-btn { background: #ffffff; border-color: rgba(15,23,42,.18); color: #24324d; }
+        [data-theme="light"] .quick-action-btn:active { background: #eef2f7; }
+        [data-theme="light"] .wins-hint,
+        [data-theme="light"] #rankStarsRange,
+        [data-theme="light"] #inheritStarsRange,
+        [data-theme="light"] #inheritPeakRange,
+        [data-theme="light"] .slider-scale-hint { color: #4b5a72 !important; }
+        [data-theme="light"] .error-tip { color: #b3261e; background: #fdecea; border-left-color: #b3261e; }
+        [data-theme="light"] .success-tip { color: #065f38; background: #e7f7ee; border-left-color: #067647; }
+        [data-theme="light"] .input-error-tip,
+        [data-theme="light"] [style*="color:#ff6b6b"],
+        [data-theme="light"] [style*="color: #ff6b6b"] { color: #b3261e !important; }
+        [data-theme="light"] .input-success-tip,
+        [data-theme="light"] [style*="color:#51cf66"],
+        [data-theme="light"] [style*="color: #51cf66"] { color: #065f38 !important; }
+        [data-theme="light"] .required-mark { color: #b3261e; }
+        [data-theme="light"] #kingRankCaps { color: #6b4700 !important; background: #fff4d6 !important; border: 1px solid #e3c56b; }
+        [data-theme="light"] [style*="color:#888"],
+        [data-theme="light"] [style*="color: #888"],
+        [data-theme="light"] [style*="color:#aaa"],
+        [data-theme="light"] [style*="color: #aaa"],
+        [data-theme="light"] [style*="color:#ccc"],
+        [data-theme="light"] [style*="color: #ccc"],
+        [data-theme="light"] [style*="color:#ddd"],
+        [data-theme="light"] [style*="color: #ddd"],
+        [data-theme="light"] [style*="color:#eee"],
+        [data-theme="light"] [style*="color: #eee"],
+        [data-theme="light"] [style*="color:#bbb"],
+        [data-theme="light"] [style*="color: #bbb"],
+        [data-theme="light"] [style*="color:#666"],
+        [data-theme="light"] [style*="color: #666"] { color: #4b5a72 !important; }
+        [data-theme="light"] [style*="color:#ffd700"],
+        [data-theme="light"] [style*="color: #ffd700"] { color: #7a5200 !important; }
+        [data-theme="light"] [style*="color:#7fd7ff"],
+        [data-theme="light"] [style*="color: #7fd7ff"] { color: #0b4f7a !important; }
+
+        /* 结果仪表盘 */
+        [data-theme="light"] .result-box { background: linear-gradient(160deg, #fff8e6 0%, #ffffff 52%, #f4f8ff 100%); border-color: #d9b75c; box-shadow: 0 8px 26px rgba(15,23,42,.10); }
+        [data-theme="light"] .power-hero-label { color: #7a5200; font-weight: 600; }
+        [data-theme="light"] .power-hero-number { color: #16203a; text-shadow: none; }
+        [data-theme="light"] #totalPower { color: #16203a !important; }
+        [data-theme="light"] .live-chip { background: #e3f6ea; border-color: #9fd9b8; color: #065f38; }
+        [data-theme="light"] .power-badge { background: #e3f6ea; border-color: #9fd9b8; color: #065f38; }
+        [data-theme="light"] .power-badge.blue { background: #e3f1fc; border-color: #9ec9ec; color: #0b4f7a; }
+        [data-theme="light"] .power-hero-sub { color: #3f4e68; }
+        [data-theme="light"] .power-bar { background: rgba(15,23,42,.10); }
+        [data-theme="light"] .power-bar-legend { color: #33415c; }
+        [data-theme="light"] .power-bar-legend b { color: #16203a; }
+        [data-theme="light"] .result-details { border-top-color: rgba(15,23,42,.16); }
+        [data-theme="light"] .result-details summary { color: #33415c; }
+        [data-theme="light"] .result-details summary::after { color: #7a5200; }
+        [data-theme="light"] .data-source-tag { background: #ffffffc7; border-color: rgba(15,23,42,.14); color: #3c4b66; }
+        [data-theme="light"] .confidence-badge.high { background: #e3f6ea; border-color: #9fd9b8; color: #065f38; }
+        [data-theme="light"] .confidence-badge.estimate { background: #fff3e0; border-color: #f0c27b; color: #8a3d00; }
+        [data-theme="light"] .power-breakdown { background: #f0fbf5; border-color: #b6e3cb; }
+        [data-theme="light"] .power-breakdown-title,
+        [data-theme="light"] .power-breakdown-percent { color: #065f38; }
+        [data-theme="light"] .power-breakdown-item { border-bottom-color: rgba(15,23,42,.12); }
+        [data-theme="light"] .power-breakdown-label { color: #33415c; }
+        [data-theme="light"] .power-breakdown-value { color: #16203a; }
+        [data-theme="light"] .power-breakdown-total { border-top-color: #9fd9b8; }
+        [data-theme="light"] .power-breakdown-total .power-breakdown-label { color: #16203a; }
+        [data-theme="light"] .power-breakdown-total .power-breakdown-value { color: #065f38; }
+        [data-theme="light"] .result-item { border-bottom-color: rgba(15,23,42,.12); }
+        [data-theme="light"] .result-label { color: #3c4b66; }
+        [data-theme="light"] .result-value { color: #7a5200; }
+        [data-theme="light"] .result-value.large { color: #065f38; }
+
+        /* 按钮 */
+        [data-theme="light"] .calculate-btn { background: linear-gradient(45deg, #a36a00, #7a4f00); color: #ffffff; }
+        [data-theme="light"] .share-btn { background: linear-gradient(45deg, #0a6fc2, #0a55a0); color: #ffffff; }
+        [data-theme="light"] .btn-primary { background: #b23c0a; color: #ffffff; }
+        [data-theme="light"] .btn-secondary { background: #eef2f7; color: #24324d; }
+        [data-theme="light"] .btn-secondary:hover { background: #e2e8f2; }
+
+        /* 折叠明细与表格 */
+        [data-theme="light"] .collapse-section { background: #ffffffd9; border-color: #e3c56b; }
+        [data-theme="light"] .collapse-summary { color: #7a5200; }
+        [data-theme="light"] .collapse-summary:hover { color: #5c3e00; }
+        [data-theme="light"] .collapse-summary::before { color: #7a5200; }
+        [data-theme="light"] .coefficient-table th,
+        [data-theme="light"] .coefficient-table td { border-color: rgba(15,23,42,.16); color: #16203a; }
+        [data-theme="light"] .coefficient-table th { background: #fff4d6; color: #7a5200; }
+        [data-theme="light"] .legend { color: #3f4e68; }
+        [data-theme="light"] .tips { background: #eaf4ff; border-left-color: #0b74c9; }
+        [data-theme="light"] .tips-content { color: #24324d; }
+        [data-theme="light"] .s46-table th,
+        [data-theme="light"] .s46-table td { border-color: rgba(15,23,42,.16); color: #24324d; background: #ffffff; }
+        [data-theme="light"] .s46-table th { background: #e3f1fc; color: #0b4f7a; }
+        [data-theme="light"] .s46-table td:first-child { color: #7a5200; }
+
+        /* 目标战力规划 */
+        [data-theme="light"] .planning-section { border-top-color: #e3c56b; }
+        [data-theme="light"] .planning-section > h2 { color: #7a5200 !important; }
+        [data-theme="light"] #plansHeader { color: #7a5200 !important; }
+        [data-theme="light"] .plan-card { background: #ffffff; border: 1px solid rgba(15,23,42,.10); border-left: 4px solid #b98a1e; }
+        [data-theme="light"] .plan-card-warning { background: #fff7e6; border-color: #f0c27b; border-left-color: #b86a00; }
+        [data-theme="light"] .plan-card-deduction { background: #fdecea; border-color: #efb4ae; border-left-color: #b3261e; }
+        [data-theme="light"] .plan-card-disabled { border-left-color: #7b8aa3; }
+        [data-theme="light"] .plan-title { color: #7a5200; }
+        [data-theme="light"] .plan-desc { color: #16203a; }
+        [data-theme="light"] .plan-steps { color: #33415c; }
+        [data-theme="light"] .plan-tag { color: #3f4e68; background: #eef2f7; }
+        [data-theme="light"] .weekend-warning { background: linear-gradient(135deg, #fff1ea, #fff8e6); border-color: #e8b48f; }
+        [data-theme="light"] .warning-title { color: #b3261e; }
+        [data-theme="light"] .warning-content { color: #24324d; }
+        [data-theme="light"] .warning-content strong { color: #7a5200; }
+        [data-theme="light"] .warning-tip { color: #4b5a72; border-top-color: rgba(15,23,42,.12); }
+        [data-theme="light"] .deduction-input { border-top-color: rgba(15,23,42,.12); }
+        [data-theme="light"] .deduction-input label { color: #33415c; }
+        [data-theme="light"] .deduction-input input { background: #ffffff; border-color: rgba(15,23,42,.18); color: #16203a; }
+        [data-theme="light"] .deduction-input button { background: #b23c0a; color: #ffffff; }
+
+        /* 侧边栏历史记录与数据管理 */
+        [data-theme="light"] .sidebar { background: #ffffff; border-left-color: #d9b75c; box-shadow: -10px 0 30px rgba(15,23,42,.18); }
+        [data-theme="light"] .sidebar-header { background: #fff4d6; border-bottom-color: #e3c56b; }
+        [data-theme="light"] .sidebar-header h3 { color: #7a5200; }
+        [data-theme="light"] .sidebar-close { color: #52627c; }
+        [data-theme="light"] .sidebar-close:hover { color: #16203a; }
+        [data-theme="light"] .data-manager { background: #f7f9fd; border-bottom-color: rgba(15,23,42,.12); }
+        [data-theme="light"] .data-manager-title { color: #16203a; }
+        [data-theme="light"] .storage-meter-info,
+        [data-theme="light"] .storage-meter-hint { color: #4b5a72; }
+        [data-theme="light"] .storage-meter-hint.warn { color: #9a4a00; }
+        [data-theme="light"] .storage-meter-hint.danger { color: #b3261e; }
+        .storage-meter-hint.warn { color: #ffb84d; }
+        .storage-meter-hint.danger { color: #ff6b6b; }
+        [data-theme="light"] .storage-meter-bar { background: rgba(15,23,42,.12); }
+        [data-theme="light"] .data-manager-btn { background: #fff4d6; border-color: #b98a1e; color: #6b4700; font-weight: 600; }
+        [data-theme="light"] .data-manager-btn:hover { background: #ffe9b5; }
+        [data-theme="light"] .sidebar-section { border-bottom-color: rgba(15,23,42,.12); }
+        [data-theme="light"] .sidebar-section-title { background: #eef3fa; color: #16203a; }
+        [data-theme="light"] .sidebar-clear-btn { background: #fdecea; border-color: #efb4ae; color: #b3261e; }
+        [data-theme="light"] .sidebar-clear-btn:hover { background: #fadbd7; }
+        [data-theme="light"] .sidebar-empty { color: #52627c; }
+        [data-theme="light"] .sidebar-record { background: #f7f9fd; border: 1px solid rgba(15,23,42,.10); border-left: 3px solid #b98a1e; }
+        [data-theme="light"] .sidebar-record:hover { background: #fff4d6; border-left-color: #9a6300; }
+        [data-theme="light"] .sidebar-record-power { color: #7a5200; }
+        [data-theme="light"] .sidebar-record-time { color: #4b5a72; }
+        [data-theme="light"] .sidebar-record-detail { color: #4b5a72; }
+        [data-theme="light"] .record-delete-btn { background: #fdecea; color: #b3261e; }
+        [data-theme="light"] .record-delete-btn:hover { background: #fadbd7; color: #8c1d18; }
+        [data-theme="light"] .record-search-box input { background: #ffffff; border-color: rgba(15,23,42,.18); color: #16203a; }
+        [data-theme="light"] .record-search-box input::placeholder { color: #6b7a93; }
+        [data-theme="light"] .record-search-box .search-icon { color: #52627c; opacity: 1; }
+        [data-theme="light"] .sidebar-filter-btn { background: #fff4d6; color: #6b4700; border-color: #d9b75c; }
+        [data-theme="light"] .sidebar-filter-btn.active { background: #f0b400; color: #1a1a2e; border-color: #b98a1e; }
+        [data-theme="light"] .record-filter-panel { background: #eef3fa; border-bottom-color: rgba(15,23,42,.12); }
+        [data-theme="light"] .sidebar-records::-webkit-scrollbar-track { background: #eef2f7; }
+
+        /* 弹窗 */
+        [data-theme="light"] .plan-detail-content { background: #ffffff; border-color: #d9b75c; box-shadow: 0 10px 40px rgba(15,23,42,.28); }
+        [data-theme="light"] .plan-detail-close { color: #52627c; }
+        [data-theme="light"] .plan-detail-close:hover { background: #eef2f7; color: #16203a; }
+        [data-theme="light"] .plan-detail-title { color: #7a5200; }
+        [data-theme="light"] .plan-detail-subtitle { color: #4b5a72; }
+        [data-theme="light"] .plan-detail-card { background: #f7f9fd; border-color: rgba(15,23,42,.10); }
+        [data-theme="light"] .plan-detail-card-title { color: #16203a; }
+        [data-theme="light"] .plan-detail-card-desc { color: #3f4e68; }
+        [data-theme="light"] .plan-detail-steps { color: #33415c; }
+        [data-theme="light"] .plan-detail-steps div::before { color: #7a5200; }
+        [data-theme="light"] .plan-detail-load-btn { background: #f0b400; color: #1a1a2e; }
+
+        /* 榜单快照卡（亮色下保持可读） */
+        [data-theme="light"] .rankline-section { background: #ffffffd9; border-color: #e3c56b; }
+        [data-theme="light"] .rankline-title { color: #7a5200; }
+        [data-theme="light"] .rankline-sub,
+        [data-theme="light"] .rankline-foot { color: #3f4e68; }
+        [data-theme="light"] .rankline-foot-line strong { color: #5c3e00; }
+        [data-theme="light"] .rankline-hero { color: #7a5200; }
+        [data-theme="light"] .rankline-refresh { background: #fff4d6; border-color: #d9b75c; color: #6b4700; }
+        [data-theme="light"] .rankline-tab { background: #f4f7fb; border-color: rgba(15,23,42,.14); color: #33415c; }
+        [data-theme="light"] .rankline-tab.active { background: #f0b400; border-color: #b98a1e; color: #1a1a2e; }
+        [data-theme="light"] .rankline-tab-sub { color: #5c3e00; }
+        [data-theme="light"] .rankline-tab.active .rankline-tab-sub { color: #3a2a00; }
+        [data-theme="light"] .rankline-tile { background: #f8fafd; border-color: rgba(15,23,42,.12); }
+        [data-theme="light"] .rankline-tile-label { color: #3f4e68; }
+        [data-theme="light"] .rankline-tile-value { color: #16203a; }
+        [data-theme="light"] .rankline-note { color: #4b5a72; }
+        [data-theme="light"] .rankline-badge { color: #5c3e00; background: #f7e8c3; }
+        [data-theme="light"] .rankline-verify.ok,
+        [data-theme="light"] .rankline-hit-tag { color: #065f38 !important; }
+        [data-theme="light"] .guide-tip,
+        [data-theme="light"] .guide-tip * { color: #f8fafc !important; }
+        [data-theme="light"] [style*="color:#777"],
+        [data-theme="light"] [style*="color: #777"],
+        [data-theme="light"] [style*="color:#00aaff"],
+        [data-theme="light"] [style*="color: #00aaff"] { color: #0b5c8f !important; }
+
+        /* ========== v6.5 窗口化滑块：等间隔刻度 + 可滑动窗口 ========== */
+        .slider-row.slider-auto { padding: 10px 12px 9px; border-radius: 12px; background: rgba(148,163,184,.08); border: 1px solid var(--border-subtle); }
+        [data-theme="light"] .slider-row.slider-auto { background: rgba(15,23,42,.035); }
+        .window-pan-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+        .window-pan-row[hidden] { display: none; }
+        .window-pan-btn {
+            flex-shrink: 0;
+            width: 30px; height: 28px;
+            border-radius: 8px;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-surface-3);
+            color: var(--text-primary);
+            font-size: 12px; line-height: 1;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .window-pan-btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
+        .window-pan-btn:disabled { opacity: .4; cursor: default; }
+        input[type="range"].slider-window-pan { flex: 1; min-width: 0; height: 5px; }
+        input[type="range"].slider-window-pan::-webkit-slider-thumb { width: 16px; height: 16px; background: var(--color-info); }
+        .window-pan-row.is-single-window .window-pan-btn { visibility: hidden; }
+        input[type="range"].slider-window-pan:disabled { opacity: .45; }
+        .slider-scale-hint { margin-top: 7px; font-size: 11px; line-height: 1.45; color: var(--text-tertiary); }
+        .slider-scale-hint b { color: var(--text-primary); font-weight: 700; }
+        .slider-row.slider-auto .input-range-slider { margin-bottom: 2px; }
+        [data-theme="light"] .window-pan-btn { background: #ffffff; border-color: rgba(15,23,42,.22); color: #24324d; }
+        [data-theme="light"] .slider-window-pan { background: #cbd5e1; }
+
+        /* v6.5 巅峰曲线窗口化 */
+        .peak-window-controls { margin-top: 8px; padding: 8px 10px 9px; border-radius: 10px; background: rgba(148,163,184,.08); border: 1px solid var(--border-subtle); }
+        [data-theme="light"] .peak-window-controls { background: rgba(15,23,42,.035); }
+        .peak-window-label { font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin-bottom: 4px; }
+        .peak-window-label b { color: var(--text-primary); }
+        .peak-window-controls .window-pan-row { margin-top: 4px; }
+        .peak-chip-anchor.is-current { border-color: var(--color-primary); color: var(--text-primary); font-weight: 700; background: var(--bg-surface-3); }
+        [data-theme="light"] .peak-chip-anchor { background: #f4f7fb; border-color: rgba(15,23,42,.16); color: #33415c; }
+        [data-theme="light"] .peak-chip-anchor.is-current { background: #fff4d6; border-color: #b98a1e; color: #5c3e00; }
+        [data-theme="light"] .peak-chart-probe b { color: #0b5c8f; }
+        [data-theme="light"] .peak-chart-probe b.peak-probe-power { color: #7a5200; }
+        [data-theme="light"] .peak-probe-delta.up { color: #065f38; }
+        [data-theme="light"] .peak-probe-delta.down { color: #b3261e; }
+
+        /* v6.5 分享预览 & 数据管理弹窗 */
+        .data-manager-intro { font-size: 11px; line-height: 1.55; color: var(--text-tertiary); margin-bottom: 9px; }
+        [data-theme="light"] .data-manager-intro { color: #3f4e68; }
+        .share-preview-img { display: block; width: 100%; height: auto; border-radius: 10px; -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default; }
+        .share-save-hint { width: 100%; margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 12px; line-height: 1.55; background: rgba(0,170,255,.12); border: 1px solid rgba(0,170,255,.32); color: #cfe9ff; }
+        [data-theme="light"] .share-save-hint { background: #eaf4ff; border-color: #9ec9ec; color: #0b4f7a; }
+        .backup-modal { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; justify-content: center; align-items: center; z-index: 12000; padding: 16px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+        .backup-modal.show { display: flex; }
+        .backup-modal-content { position: relative; width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto; background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-primary); border-radius: 16px; padding: 20px 18px 18px; box-shadow: var(--shadow-lg); }
+        [data-theme="light"] .backup-modal-content { background: #ffffff; border-color: #d9b75c; }
+        .backup-modal-close { position: absolute; top: 10px; right: 14px; font-size: 24px; line-height: 1; color: var(--text-tertiary); cursor: pointer; padding: 4px; }
+        .backup-modal-title { font-size: 18px; font-weight: 700; color: var(--color-primary); margin: 0 28px 10px 0; }
+        .backup-modal-sub { font-size: 12px; line-height: 1.6; color: var(--text-secondary); margin-bottom: 12px; }
+        .backup-summary { background: var(--bg-code); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px 12px; font-size: 12px; line-height: 1.7; color: var(--text-secondary); margin-bottom: 12px; }
+        .backup-summary b { color: var(--text-primary); }
+        .backup-actions { display: flex; flex-direction: column; gap: 8px; }
+        .backup-btn { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg-surface-3); color: var(--text-primary); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; text-align: center; }
+        .backup-btn.primary { background: linear-gradient(45deg, #a36a00, #7a4f00); color: #ffffff; border-color: transparent; }
+        .backup-btn.secondary { background: var(--bg-code); }
+        .backup-btn.danger { background: #b3261e; color: #ffffff; border-color: transparent; }
+        .backup-btn:active { filter: brightness(.92); }
+        .backup-btn:disabled { opacity: .5; cursor: default; }
+        .backup-note { font-size: 11px; line-height: 1.6; color: var(--text-tertiary); margin-top: 10px; }
+        .backup-note.warn { color: var(--color-warning); }
+        .backup-textarea { width: 100%; min-height: 110px; margin-top: 8px; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--bg-surface-3); color: var(--text-primary); font-size: 11px; line-height: 1.5; font-family: ui-monospace, Menlo, Consolas, monospace; resize: vertical; -webkit-user-select: text; user-select: text; }
+        [data-theme="light"] .backup-textarea { background: #f7f9fd; color: #16203a; border-color: rgba(15,23,42,.22); }
+        .backup-divider { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; font-size: 11px; color: var(--text-tertiary); }
+        .backup-divider::before, .backup-divider::after { content: ''; flex: 1; height: 1px; background: var(--border-subtle); }
+        .backup-status { font-size: 12px; line-height: 1.5; margin-top: 8px; min-height: 18px; color: var(--color-success); }
+        .backup-status.err { color: var(--color-danger); }
+        .backup-paste-wrap { margin-top: 10px; padding: 10px; border-radius: 10px; background: var(--bg-code); border: 1px dashed var(--border-strong); }
+        .backup-paste-wrap[hidden] { display: none; }
     </style>
 </head>
 <body>
@@ -3291,11 +3601,22 @@
             <span class="share-modal-close" onclick="closeShareCard()">×</span>
             <div class="share-modal-title">战力分享图</div>
             <div class="share-canvas-wrap">
-                <canvas id="shareCanvas" width="750" height="1334"></canvas>
+                <canvas id="shareCanvas" width="750" height="1334" style="display:none;"></canvas>
+                <img id="sharePreviewImg" class="share-preview-img" alt="战力分享图预览（可长按保存）">
             </div>
+            <div class="share-save-hint" id="shareSaveHint" style="display:none;"></div>
             <div class="share-modal-actions">
-                <button type="button" class="share-save-btn" onclick="saveShareImage()">💾 保存图片</button>
+                <button type="button" class="share-save-btn" id="shareSaveBtn" onclick="saveShareImage()">💾 保存图片</button>
             </div>
+        </div>
+    </div>
+
+    <!-- 数据管理弹窗：导出备份 / 导入恢复 -->
+    <div id="backupModal" class="backup-modal" onclick="closeBackupModal(event)">
+        <div class="backup-modal-content" onclick="event.stopPropagation()">
+            <span class="backup-modal-close" onclick="closeBackupModal()">×</span>
+            <div class="backup-modal-title" id="backupModalTitle">数据备份</div>
+            <div class="backup-modal-body" id="backupModalBody"></div>
         </div>
     </div>
     <div id="sidebar" class="sidebar">
@@ -3307,6 +3628,7 @@
         <!-- 数据管理：备份导出/导入 + 容量预警 -->
         <div class="data-manager">
             <div class="data-manager-title">🗄️ 数据管理</div>
+            <div class="data-manager-intro">换手机、清缓存前先「导出备份」；换新设备后点「导入恢复」，选文件或粘贴备份文本都行。</div>
             <div class="storage-meter">
                 <div class="storage-meter-info">
                     <span>本地存储占用</span>
@@ -3321,7 +3643,7 @@
                 <button type="button" class="data-manager-btn" onclick="exportBackup()">📤 导出备份</button>
                 <button type="button" class="data-manager-btn" onclick="triggerImportBackup()">📥 导入恢复</button>
             </div>
-            <input type="file" id="backupFileInput" accept=".json,application/json" style="display:none;" onchange="importBackup(event)">
+            <input type="file" id="backupFileInput" accept=".json,application/json,text/plain,application/octet-stream" style="display:none;" onchange="importBackup(event)">
         </div>
         
         <!-- 战力计算记录 -->
@@ -3502,7 +3824,7 @@
     </div>
     
     <div class="container">
-        <h1>⚔️ 王者荣耀<span id="seasonTitleLabel">S45</span>战力计算器 <span id="versionDisplay" style="font-size: 14px; color: #ffd700; opacity: 0.8; margin-left: 8px; display: inline-block; white-space: nowrap;">v6.4-v1</span></h1>
+        <h1>⚔️ 王者荣耀<span id="seasonTitleLabel">S45</span>战力计算器 <span id="versionDisplay" style="font-size: 14px; color: #ffd700; opacity: 0.8; margin-left: 8px; display: inline-block; white-space: nowrap;">v6.5-v1</span></h1>
 
         <!-- 赛季数据切换 -->
         <div class="season-switch" id="seasonSwitch">
@@ -3559,7 +3881,8 @@
             <div class="rankline-compare" id="rankLineCompare"></div>
             <div class="rankline-foot" id="rankLineFoot"><div class="rankline-foot-line"><strong>口径</strong>：国标＝全服第 100 名；金 / 银 / 铜标＝该区最低省 / 市 / 区县线（最容易上榜的地区线，非你所在地区）。</div><div class="rankline-foot-line"><strong>结算</strong>：省 / 市 / 县标每周一 05:00 定榜，国标每月 1 日 05:00 定榜。</div><div class="rankline-foot-line"><strong>来源</strong>：公开接口 sapi.run（主）＋ api.xxoo.team（备用）的最近一次采集值；采集较早会标“可能滞后”，数值体检通过才标“校验通过”，与官方定榜瞬间可能略有出入，仅供参考。</div></div>
         </section>
-        
+
+        <div class="dash-left">
         <div class="input-group">
             <label for="rankSelect">当前排位赛段位（用于计算表现分上限）</label>
             <select id="rankSelect" onchange="updateRankStarsMax()">
@@ -3625,11 +3948,6 @@
                 <input type="number" id="peakScore" placeholder="例如：1200" oninput="onPeakScoreInput(); updateSegmentOptions(); validatePeakScore()">
                 <div class="error-tip" id="peakScoreError">请输入有效的巅峰分数（0-3600）</div>
                 <div class="success-tip" id="peakScoreSuccess">✓ 输入有效</div>
-                <div class="slider-row">
-                    <input type="range" id="peakScoreSlider" min="1200" max="3600" step="1" value="1200"
-                        oninput="onPeakSliderInput(this.value)" aria-label="拖动调整巅峰分数">
-                    <div class="slider-scale"><span>1200</span><span>2400</span><span>3600</span></div>
-                </div>
             </div>
 
             <div class="input-group">
@@ -3682,6 +4000,9 @@
             <button type="button" class="quick-action-btn" onclick="resetCalculatorForm()">↺ 清空重填</button>
         </div>
 
+        </div><!-- /dash-left -->
+
+        <div class="dash-right">
         <div class="result-box" id="resultBox" style="display: none;" aria-live="polite">
             <div class="result-title">计算结果</div>
             <div class="data-source-tag" id="dataSourceTag"></div>
@@ -3722,6 +4043,14 @@
             <div class="chart-block">
                 <div class="chart-block-title">巅峰系数成长曲线 <span class="chart-block-sub" id="peakChartMarker"></span></div>
                 <canvas id="peakLineChart" class="chart-canvas" tabindex="0" aria-label="巅峰系数成长曲线，可点击或拖动曲线放置探针"></canvas>
+                <div class="peak-window-controls" id="peakWindowControls">
+                    <div class="peak-window-label" id="peakWindowLabel">显示区间 1200 – 1400 分 · 每格 100 分</div>
+                    <div class="window-pan-row">
+                        <button type="button" class="window-pan-btn" id="peakWindowPrev" onclick="panPeakWindow(-1)" aria-label="查看更低分数区间">◀</button>
+                        <input type="range" id="peakWindowPan" class="slider-window-pan" oninput="onPeakWindowPan(this.value)" aria-label="左右滑动曲线分数区间">
+                        <button type="button" class="window-pan-btn" id="peakWindowNext" onclick="panPeakWindow(1)" aria-label="查看更高分数区间">▶</button>
+                    </div>
+                </div>
                 <div class="peak-chart-meta">
                     <div class="peak-chart-chips" id="peakChartAnchors"></div>
                     <div class="peak-chart-probe" id="peakProbeInfo">👆 点击或拖动曲线：放置可移动探针，查看任意分数对应的巅峰系数与预估战力</div>
@@ -4001,13 +4330,14 @@
                 </div>
             </div>
         </details>
+        </div><!-- /dash-right -->
 
         <div class="planning-section">
             <h2 style="color:#ffd700;text-align:center;margin-bottom:20px;font-size:20px;">🎯 目标战力规划</h2>
 
             <div class="input-group">
                 <label for="targetPower">目标战力</label>
-                <input type="number" id="targetPower" placeholder="例如：10000" min="1" oninput="validateTargetPower()">
+                <input type="number" id="targetPower" placeholder="例如：10000" min="1" max="50000" oninput="validateTargetPower()">
                 <div class="error-tip" id="targetPowerError">请输入有效的目标战力（1-50000）</div>
                 <div class="success-tip" id="targetPowerSuccess">✓ 输入有效</div>
             </div>
@@ -4919,12 +5249,11 @@
         }
         
         // 验证巅峰分数
-        // 巅峰分数字框与滑块双向联动
+        // 巅峰分数字框与滑块双向联动（滑块由统一窗口化滑块系统挂载）
         function syncPeakSlider(value) {
-            const slider = document.getElementById('peakScoreSlider');
-            if (!slider) return;
-            const v = parseInt(value);
-            slider.value = isNaN(v) ? 1200 : Math.max(1200, Math.min(3600, v));
+            const input = document.getElementById('peakScore');
+            if (!input) return;
+            if (typeof input.__syncSlider === 'function') input.__syncSlider();
         }
         function onPeakScoreInput() {
             syncPeakSlider(document.getElementById('peakScore').value);
@@ -5732,11 +6061,27 @@
                 ctx.clearRect(0, 0, w, h);
                 const pad = { l: 40, r: 14, t: 32, b: 28 };
                 const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
-                const minX = points[0].x, maxX = points[points.length - 1].x;
-                const minY = points[0].y, maxY = points[points.length - 1].y;
-                function X(v) { return pad.l + (v - minX) / (maxX - minX) * pw; }
-                function Y(v) { return pad.t + ph - (v - minY) / (maxY - minY) * ph; }
+                const fullMinX = points[0].x, fullMaxX = points[points.length - 1].x;
+                const winX = (o.windowX && isFinite(Number(o.windowX.min)) && isFinite(Number(o.windowX.max)))
+                    ? { min: Math.max(fullMinX, Number(o.windowX.min)), max: Math.min(fullMaxX, Number(o.windowX.max)) } : null;
+                const minX = winX ? winX.min : fullMinX;
+                const maxX = winX ? winX.max : fullMaxX;
                 function coefAt(v) { return peakCoefAtPoints(points, v); }
+                // 窗口模式：只画窗口内的曲线点，以及边界处的插值点
+                let drawPoints = points.filter(function (p) { return p.x >= minX - 1e-9 && p.x <= maxX + 1e-9; });
+                if (winX) {
+                    if (!drawPoints.length || drawPoints[0].x > minX + 1e-9) { const cy = coefAt(minX); if (cy != null) drawPoints.unshift({ x: minX, y: cy }); }
+                    if (!drawPoints.length || drawPoints[drawPoints.length - 1].x < maxX - 1e-9) { const cy = coefAt(maxX); if (cy != null) drawPoints.push({ x: maxX, y: cy }); }
+                }
+                if (!drawPoints.length) drawPoints = points.slice();
+                let minY = drawPoints[0].y, maxY = drawPoints[0].y;
+                drawPoints.forEach(function (p) { if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y; });
+                if (winX) {
+                    const padY = Math.max(0.015, (maxY - minY) * 0.16);
+                    minY -= padY; maxY += padY;
+                }
+                function X(v) { return pad.l + (maxX === minX ? 0.5 : (v - minX) / (maxX - minX)) * pw; }
+                function Y(v) { return pad.t + ph - (maxY === minY ? 0.5 : (v - minY) / (maxY - minY)) * ph; }
                 const gridColor = cssVar('--border-subtle', 'rgba(255,255,255,0.12)');
                 const textColor = cssVar('--text-tertiary', '#9aa7bd');
                 const gold = cssVar('--color-primary', '#ffd700');
@@ -5745,17 +6090,29 @@
                 const bgElev = cssVar('--bg-elevated', '#16224a');
                 const fontFamily = cssVar('--font-sans', 'sans-serif');
                 ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
+                const yDecimals = winX && (maxY - minY) * 100 < 6 ? 1 : 0;
                 for (let g = 0; g <= 4; g++) {
                     const gy = pad.t + ph * g / 4;
                     ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(w - pad.r, gy); ctx.stroke();
                     const val = maxY - (maxY - minY) * g / 4;
-                    drawText(ctx, (val * 100).toFixed(0) + '%', pad.l - 6, gy, textColor, 10, '400', 'right');
+                    drawText(ctx, (val * 100).toFixed(yDecimals) + '%', pad.l - 6, gy, textColor, 10, '400', 'right');
                 }
-                [0, Math.floor(points.length / 2), points.length - 1].forEach(function (idx) {
-                    drawText(ctx, String(points[idx].x), X(points[idx].x), h - pad.b + 14, textColor, 10);
+                let xTicks;
+                if (winX) {
+                    xTicks = windowTicks(fullMinX, fullMaxX, minX, maxX, Number(o.windowTick) || 100);
+                    xTicks.forEach(function (t) {
+                        const tx = X(t);
+                        ctx.beginPath(); ctx.moveTo(tx, pad.t); ctx.lineTo(tx, pad.t + ph);
+                        ctx.strokeStyle = gridColor; ctx.lineWidth = 1; ctx.stroke();
+                    });
+                } else {
+                    xTicks = [points[0].x, points[Math.floor(points.length / 2)].x, points[points.length - 1].x];
+                }
+                xTicks.forEach(function (t) {
+                    drawText(ctx, String(t), X(t), h - pad.b + 14, textColor, 10);
                 });
                 ctx.beginPath();
-                points.forEach(function (p, i) {
+                drawPoints.forEach(function (p, i) {
                     if (i === 0) ctx.moveTo(X(p.x), Y(p.y)); else ctx.lineTo(X(p.x), Y(p.y));
                 });
                 ctx.lineTo(X(maxX), pad.t + ph); ctx.lineTo(X(minX), pad.t + ph); ctx.closePath();
@@ -5764,7 +6121,7 @@
                 grad.addColorStop(1, gold + '05');
                 ctx.fillStyle = grad; ctx.fill();
                 ctx.beginPath();
-                points.forEach(function (p, i) {
+                drawPoints.forEach(function (p, i) {
                     if (i === 0) ctx.moveTo(X(p.x), Y(p.y)); else ctx.lineTo(X(p.x), Y(p.y));
                 });
                 ctx.strokeStyle = gold; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
@@ -5807,8 +6164,10 @@
                     ctx.beginPath(); ctx.arc(ax, ay, 3.5, 0, Math.PI * 2);
                     ctx.fillStyle = gold; ctx.fill();
                     ctx.strokeStyle = bgElev; ctx.lineWidth = 1.5; ctx.stroke();
-                    const ly = anchors.length > 1 ? (pad.t - 21 + (idx % 2) * 12) : (pad.t - 15);
-                    pill(String(a.x), ax, ly, 'center', gold + '22', gold, gold, 9.5);
+                    if (!winX) {
+                        const ly = anchors.length > 1 ? (pad.t - 21 + (idx % 2) * 12) : (pad.t - 15);
+                        pill(String(a.x), ax, ly, 'center', gold + '22', gold, gold, 9.5);
+                    }
                 });
 
                 // 当前巅峰分标记（白点红边 + 红色气泡：当前 2294 · 246.6%）
@@ -5897,6 +6256,21 @@
             return out;
         }
 
+        // v6.5 曲线窗口：以当前分为中心只展示 200 分的小窗口（例如 1400 → 1300 / 1400 / 1500），
+        // 下方刻度条可以左右平移窗口；返回窗口边界与窗口内所有整百刻度（含各自系数）。
+        function computePeakWindowInfo(markerScore, points, windowStart) {
+            if (!points || !points.length) return { min: 1200, max: 1200, winStart: 1200, winEnd: 1200, maxWinStart: 1200, ticks: [] };
+            const mn = points[0].x, mx = points[points.length - 1].x;
+            const ms = (markerScore != null && isFinite(Number(markerScore))) ? Math.round(Number(markerScore)) : mn;
+            const info = windowedRangeInfo({ min: mn, max: mx, value: ms, tick: 100, span: 200, winStart: windowStart });
+            return {
+                min: info.min, max: info.max, winStart: info.winStart, winEnd: info.winEnd, maxWinStart: info.maxWinStart,
+                ticks: info.ticks.map(function (x) {
+                    return { x: x, coef: peakCoefAtPoints(points, x) };
+                })
+            };
+        }
+
         // 探针预估战力（纯函数，与主计算器同口径）：
         // 有效表现分 = min(玩家表现分, 6100, max(当前段位表现分上限, 探针巅峰分对应的表现分上限))
         // 总系数 = 探针巅峰系数 + 当前挑战赛加成（每胜额外系数 × 胜场，基数沿用挑战赛初始分）
@@ -5924,16 +6298,27 @@
             };
         }
 
-        // 巅峰系数曲线状态：当前巅峰分 + 玩家拖出来的探针位置（本页会话内保留，便于左右对比）
-        let peakChartState = { markerScore: null, probeX: null };
+        // 巅峰系数曲线状态：当前巅峰分 + 玩家拖出来的探针位置 + 当前窗口起点（本页会话内保留，便于左右对比）
+        let peakChartState = { markerScore: null, probeX: null, windowStart: null };
 
-        function updatePeakAnchorChips(anchors) {
+        function updatePeakAnchorChips(ticks) {
             const el = document.getElementById('peakChartAnchors');
             if (!el) return;
-            if (!anchors || !anchors.length) { el.innerHTML = ''; el.style.display = 'none'; return; }
+            if (!ticks || !ticks.length) { el.innerHTML = ''; el.style.display = 'none'; return; }
+            const ctxPower = getProbePowerContext();
+            const hasBase = ctxPower.baseScore > 0;
             el.style.display = 'flex';
-            el.innerHTML = anchors.map(function (a) {
-                return '<span class="peak-chip-anchor" data-anchor-x="' + a.x + '">' + a.x + ' 分 → ' + (a.coef * 100).toFixed(1) + '%</span>';
+            el.innerHTML = ticks.map(function (t) {
+                const isCur = peakChartState.markerScore != null && t.x === peakChartState.markerScore;
+                let tail = '未填表现分';
+                if (hasBase) {
+                    const info = computeProbePowerInfo({
+                        probeScore: t.x, baseScore: ctxPower.baseScore, rankCap: ctxPower.rankCap,
+                        challengeBonus: ctxPower.challengeBonus, currentPower: ctxPower.currentPower
+                    });
+                    tail = info.power.toLocaleString() + ' 战力';
+                }
+                return '<span class="peak-chip-anchor' + (isCur ? ' is-current' : '') + '" data-anchor-x="' + t.x + '" data-anchor-coef="' + (t.coef * 100).toFixed(1) + '">' + t.x + ' 分 → ' + (t.coef * 100).toFixed(1) + '% → ' + tail + '</span>';
             }).join('');
         }
 
@@ -6032,26 +6417,78 @@
             }
         }
 
+        function updatePeakWindowControls(win) {
+            const label = document.getElementById('peakWindowLabel');
+            const pan = document.getElementById('peakWindowPan');
+            const prev = document.getElementById('peakWindowPrev');
+            const next = document.getElementById('peakWindowNext');
+            const wrap = document.getElementById('peakWindowControls');
+            if (!label || !pan || !prev || !next) return;
+            const single = win.maxWinStart <= win.min + 0.5;
+            if (wrap) wrap.classList.toggle('is-hidden', false);
+            label.innerHTML = '显示区间 <b>' + win.winStart + ' – ' + win.winEnd + ' 分</b>（每格 100 分，拖动滑块切换分数段）';
+            pan.min = String(win.min);
+            pan.max = String(win.maxWinStart);
+            pan.value = String(win.winStart);
+            pan.disabled = single;
+            prev.disabled = single || win.winStart <= win.min + 0.5;
+            next.disabled = single || win.winStart >= win.maxWinStart - 0.5;
+        }
+
+        function setPeakChartWindowStart(newStart) {
+            const table = getActiveSeason().coefficientTable;
+            const points = table.map(function (p) { return { x: p.score, y: p.coef }; });
+            if (!points.length) return;
+            const win = computePeakWindowInfo(peakChartState.markerScore, points, newStart);
+            peakChartState.windowStart = win.winStart;
+            if (peakChartState.probeX != null) {
+                peakChartState.probeX = Math.max(win.winStart, Math.min(win.winEnd, Math.round(Number(peakChartState.probeX))));
+            }
+            renderPeakChart(peakChartState.markerScore);
+        }
+        function panPeakWindow(dir) {
+            const table = getActiveSeason().coefficientTable;
+            const points = table.map(function (p) { return { x: p.score, y: p.coef }; });
+            if (!points.length) return;
+            const cur = computePeakWindowInfo(peakChartState.markerScore, points, peakChartState.windowStart);
+            const next = windowStartFromPan(cur.min, cur.maxWinStart, cur.winStart + (Number(dir) || 1) * 100, 100);
+            setPeakChartWindowStart(next);
+        }
+        function onPeakWindowPan(rawStart) {
+            setPeakChartWindowStart(Number(rawStart));
+        }
+
         function renderPeakChart(markerScore) {
             const canvas = document.getElementById('peakLineChart');
             if (!canvas) return;
             const table = getActiveSeason().coefficientTable;
             const points = table.map(function (p) { return { x: p.score, y: p.coef }; });
-            peakChartState.markerScore = (markerScore == null) ? null : Math.round(Number(markerScore));
-            if (peakChartState.markerScore != null) {
-                // 换赛季/换表后探针若超出曲线范围则拉回边界
-                const mn = points[0].x, mx = points[points.length - 1].x;
-                if (peakChartState.probeX != null) peakChartState.probeX = Math.max(mn, Math.min(mx, peakChartState.probeX));
+            if (!points.length) return;
+            const prevMarker = peakChartState.markerScore;
+            const nextMarker = (markerScore == null) ? null : Math.round(Number(markerScore));
+            peakChartState.markerScore = (nextMarker != null && isFinite(nextMarker)) ? nextMarker : null;
+            const mn = points[0].x, mx = points[points.length - 1].x;
+            const markerChanged = nextMarker !== prevMarker;
+            const center = peakChartState.markerScore != null ? peakChartState.markerScore : mn;
+            // 当前分变化时窗口重新以它为中心；仅移动探针/平移窗口时保持当前窗口
+            if (markerChanged || peakChartState.windowStart == null || !isFinite(Number(peakChartState.windowStart))) {
+                peakChartState.windowStart = windowedRangeInfo({ min: mn, max: mx, value: center, tick: 100, span: 200 }).winStart;
             }
-            const anchors = computePeakChartAnchors(peakChartState.markerScore, points);
+            const win = computePeakWindowInfo(peakChartState.markerScore, points, peakChartState.windowStart);
+            peakChartState.windowStart = win.winStart;
+            if (peakChartState.probeX != null) {
+                peakChartState.probeX = Math.max(win.winStart, Math.min(win.winEnd, Math.round(Number(peakChartState.probeX))));
+            }
             const probeInfo = getProbePowerInfo(peakChartState.probeX);
             WzryCharts.line(canvas, points, {
                 markerX: peakChartState.markerScore,
-                anchors: anchors,
+                anchors: win.ticks,
+                windowX: { min: win.winStart, max: win.winEnd },
+                windowTick: 100,
                 probeX: peakChartState.probeX,
                 probePower: probeInfo ? probeInfo.power : null,
                 onProbe: function (x) {
-                    peakChartState.probeX = x;
+                    peakChartState.probeX = Math.round(x);
                     renderPeakChart(peakChartState.markerScore);
                 }
             });
@@ -6061,7 +6498,8 @@
                     ? '· 当前 ' + peakChartState.markerScore + ' 分 · ' + (getPreciseCoefficient(peakChartState.markerScore) * 100).toFixed(1) + '%'
                     : '';
             }
-            updatePeakAnchorChips(anchors);
+            updatePeakWindowControls(win);
+            updatePeakAnchorChips(win.ticks);
             updatePeakProbeInfo();
         }
 
@@ -6186,56 +6624,68 @@
             calculate();
         }
 
-        // ===== 统一滑块系统：给更多数值输入框挂上 range 滑块，和数字框双向联动 =====
-        // 巅峰分已有手写滑块（#peakScoreSlider），不在这个列表里。
-        // max 可以是函数：跟着段位（星数）、所选分段（净胜场）动态变化；scale(max) 返回刻度文案。
-        // nonlinear(max)：返回分段线性映射断点 [[数值, 占滑轨百分比], ...]；常见区间占更多轨道（前细后粗），滑轨内部用 0-1000 位置值。
-        // ticks()：非线性滑轨上按真实位置标注的刻度（[数值, 文案]）。
-        const SLIDER_POS_MAX = 1000;
-        const SLIDER_NONLINEAR = {
-            // 王者星数：0-100 星占 50%（逐星可调），100-200 占 20%，200-300 占 12%，300-500 占 10%，500-1000 占 8%
-            rankStarsKing: [[0, 0], [100, 50], [200, 70], [300, 82], [500, 92], [1000, 100]],
-            // 英雄基础表现分：3000-5000 核心区间占 50%（4000-5000 最细 30%），6100 以上逐渐变粗，8400-10000 最粗
-            baseScore: [[0, 0], [1500, 5], [3000, 15], [4000, 35], [5000, 65], [6100, 80], [8400, 95], [10000, 100]]
-        };
-        // 数值 → 滑轨位置（0..1000），纯函数，单测直接调用
-        function sliderValueToPos(bp, value) {
-            if (!bp || bp.length < 2) return 0;
-            const v = Math.max(bp[0][0], Math.min(bp[bp.length - 1][0], Number(value) || 0));
-            for (let i = 0; i < bp.length - 1; i++) {
-                const v0 = bp[i][0], p0 = bp[i][1], v1 = bp[i + 1][0], p1 = bp[i + 1][1];
-                if (v <= v1) return Math.round((p0 + (v - v0) / (v1 - v0) * (p1 - p0)) * SLIDER_POS_MAX / 100);
-            }
-            return SLIDER_POS_MAX;
+// ===== 统一滑块系统 v6.5：等间隔刻度 + 可左右滑动的窗口 =====
+        // 大范围滑块不再把 0~1000 / 0~10000 一次性铺满滑轨，而是只显示当前窗口内 3 个等间隔刻度：
+        // 例如星数每 50 星一格，窗口显示 0 / 50 / 100，在下方刻度条上左右滑动窗口即可看到 50 / 100 / 150。
+        // 纯函数：windowedRangeInfo({min,max,value,tick,span[,winStart]}) 供单测与滑块/曲线共用。
+        function clampSliderNumber(v, mn, mx) { return Math.max(mn, Math.min(mx, v)); }
+
+        function windowTicks(min, max, winStart, winEnd, tick) {
+            const eps = 1e-9, arr = [];
+            const first = min + Math.ceil((winStart - min - eps) / tick) * tick;
+            for (let v = first; v <= winEnd + eps; v += tick) arr.push(Math.round(v));
+            if (!arr.length) arr.push(Math.round(winStart));
+            if (arr[0] - winStart >= tick * 0.5) arr.unshift(Math.round(winStart));
+            if (winEnd - arr[arr.length - 1] >= tick * 0.5) arr.push(Math.round(winEnd));
+            return arr;
         }
-        // 滑轨位置（0..1000）→ 数值（四舍五入到整数），纯函数
-        function sliderPosToValue(bp, pos) {
-            if (!bp || bp.length < 2) return 0;
-            const pct = Math.max(0, Math.min(100, Number(pos) / SLIDER_POS_MAX * 100));
-            for (let i = 0; i < bp.length - 1; i++) {
-                const v0 = bp[i][0], p0 = bp[i][1], v1 = bp[i + 1][0], p1 = bp[i + 1][1];
-                if (pct <= p1) return Math.round(v0 + (pct - p0) / (p1 - p0) * (v1 - v0));
-            }
-            return Math.round(bp[bp.length - 1][0]);
+
+        function windowStartFromPan(min, maxWinStart, rawStart, tick) {
+            const raw = clampSliderNumber(Number(rawStart) || 0, min, maxWinStart);
+            if (raw >= maxWinStart - 0.5) return maxWinStart;
+            const snapped = min + Math.floor((raw - min) / tick) * tick;
+            return clampSliderNumber(snapped, min, maxWinStart);
         }
+
+        function windowedRangeInfo(opts) {
+            const min = Number(opts.min) || 0;
+            const max = Math.max(min, Number(opts.max) || 0);
+            const tick = Math.max(1, Number(opts.tick) || 1);
+            const span = Math.max(tick, Number(opts.span) || tick * 2);
+            let value = Number(opts.value);
+            if (!isFinite(value)) value = min;
+            value = clampSliderNumber(value, min, max);
+            const maxWinStart = Math.max(min, max - span);
+            let winStart;
+            if (max - min <= span) {
+                winStart = min;
+            } else if (opts.winStart != null && isFinite(Number(opts.winStart))) {
+                winStart = windowStartFromPan(min, maxWinStart, opts.winStart, tick);
+            } else {
+                const grid = Math.round((value - min) / tick);
+                let desired = clampSliderNumber(min + (grid - 1) * tick, min, maxWinStart);
+                if (desired > min && desired < maxWinStart) desired = min + Math.floor((desired - min) / tick) * tick;
+                winStart = desired;
+            }
+            const winEnd = Math.min(max, winStart + span);
+            return { min: min, max: max, value: value, tick: tick, span: span, winStart: winStart, winEnd: winEnd, maxWinStart: maxWinStart, ticks: windowTicks(min, max, winStart, winEnd, tick) };
+        }
+
         const INPUT_SLIDER_CONFIGS = [
-            { id: 'rankStars', min: 0, step: 1, keyStep: 1,
+            { id: 'rankStars', min: 0, step: 1, keyStep: 1, unit: '星', tickSuffix: ' 星', tick: 50, span: 100,
               max: function () { const rg = document.getElementById('rankSelect'); const t = rg && rg.options[rg.selectedIndex] ? rg.options[rg.selectedIndex].text : ''; return t.includes('王者') ? 1000 : Math.max(1, getMaxStarsForRank(t) || 5); },
-              nonlinear: function (mx) { return mx === 1000 ? SLIDER_NONLINEAR.rankStarsKing : null; },
-              ticks: function () { return [[0, '0'], [100, '100'], [200, '200'], [300, '300'], [1000, '1000 星']]; },
-              scale: function (mx) { return ['0', mx === 1000 ? '100 星' : Math.round(mx / 2) + ' 星', mx === 1000 ? '1000 星' : mx + ' 星']; } },
-            { id: 'baseScore', min: 0, max: 10000, step: 10, keyStep: 10,
-              nonlinear: function () { return SLIDER_NONLINEAR.baseScore; },
-              ticks: function () { return [[0, '0'], [3000, '3000'], [4000, '4000'], [5000, '5000'], [6100, '6100'], [8400, '8400']]; },
-              scale: function () { return ['0', '5000', '10000']; } },
-            { id: 'segmentWins', min: 0, step: 1,
+              windowed: function (mx) { return mx >= 500; },
+              scale: function (mx) { return ['0', Math.round(mx / 2) + ' 星', mx + ' 星']; } },
+            { id: 'baseScore', min: 0, max: 10000, step: 10, keyStep: 10, tick: 500, span: 1000, unit: '分' },
+            { id: 'peakScore', min: 1200, max: 3600, step: 1, keyStep: 1, tick: 100, span: 200, unit: '分', fallbackValue: 1200 },
+            { id: 'segmentWins', min: 0, step: 1, keyStep: 1,
               max: function () { const sel = document.getElementById('segmentSelect'); return (sel && sel.value) ? getRequiredWinsForSegment(parseInt(sel.value)) : 4; },
               scale: function (mx) { const arr = []; for (let i = 0; i <= mx; i++) arr.push(i + ' 场'); return arr; } },
-            { id: 'challengeStartScore', min: 0, max: 3600, step: 1, scale: function () { return ['0', '1800', '3600']; } },
+            { id: 'challengeStartScore', min: 0, max: 3600, step: 10, keyStep: 10, tick: 300, span: 600, unit: '分' },
             { id: 'challengeWins', min: 0, max: 12, step: 1, scale: function () { return ['0 胜', '6 胜', '12 胜（满）']; } },
-            { id: 'inheritStars', min: 0, max: 999, step: 1, scale: function () { return ['0', '150（直继承王者1星）', '999']; } },
-            { id: 'inheritPeakScore', min: 0, max: 3600, step: 1, scale: function () { return ['0', '1800', '3600']; } },
-            { id: 'targetPower', min: 1000, max: 20000, step: 100, scale: function () { return ['1000', '10000', '20000']; } },
+            { id: 'inheritStars', min: 0, max: 999, step: 1, keyStep: 1, tick: 50, span: 100, unit: '星', tickSuffix: ' 星' },
+            { id: 'inheritPeakScore', min: 0, max: 3600, step: 10, keyStep: 10, tick: 100, span: 200, unit: '分' },
+            { id: 'targetPower', min: 0, valueMin: 1, max: 50000, step: 100, keyStep: 100, tick: 5000, span: 10000, unit: '战力' },
             { id: 'heroScore', min: 0, max: 120, step: 1, scale: function () { return ['0', '60', '120']; } },
             { id: 'winRate', min: 0, max: 100, step: 1, scale: function () { return ['0%', '50%', '100%']; } },
             { id: 'peakHeroScore', min: 0, max: 120, step: 1, scale: function () { return ['0', '60', '120']; } },
@@ -6246,9 +6696,7 @@
         function attachInputSliders() {
             INPUT_SLIDER_CONFIGS.forEach(function (cfg) {
                 const input = document.getElementById(cfg.id);
-                if (!input || document.getElementById(cfg.id + 'Slider')) return;
-                // 已有手写滑块的字段（如巅峰分）跳过，避免出现两条滑块
-                if (input.__autoSlider) return;
+                if (!input || document.getElementById(cfg.id + 'Slider') || input.__autoSlider) return;
                 const row = document.createElement('div');
                 row.className = 'slider-row slider-auto';
                 const slider = document.createElement('input');
@@ -6258,86 +6706,163 @@
                 slider.setAttribute('aria-label', '拖动调整 ' + cfg.id);
                 const scale = document.createElement('div');
                 scale.className = 'slider-scale';
+                const panRow = document.createElement('div');
+                panRow.className = 'window-pan-row';
+                panRow.hidden = true;
+                panRow.innerHTML = '<button type="button" class="window-pan-btn" data-dir="-1" aria-label="查看更小区间">◀</button><input type="range" class="slider-window-pan" aria-label="左右滑动刻度区间"><button type="button" class="window-pan-btn" data-dir="1" aria-label="查看更大区间">▶</button>';
+                const hint = document.createElement('div');
+                hint.className = 'slider-scale-hint';
+                hint.hidden = true;
                 row.appendChild(slider);
                 row.appendChild(scale);
+                row.appendChild(panRow);
+                row.appendChild(hint);
                 input.insertAdjacentElement('afterend', row);
 
-                function logicalMax() { return Math.max(Number(cfg.min) + 1, Number(typeof cfg.max === 'function' ? cfg.max() : cfg.max)); }
-                function breakpoints(mx) { return typeof cfg.nonlinear === 'function' ? cfg.nonlinear(mx) : null; }
-                function renderScale() {
-                    const mx = logicalMax(), bp = breakpoints(mx);
-                    if (bp && typeof cfg.ticks === 'function') {
-                        scale.className = 'slider-scale ticks';
-                        scale.innerHTML = cfg.ticks(mx).map(function (t) {
-                            const pct = Math.max(0, Math.min(100, sliderValueToPos(bp, t[0]) / SLIDER_POS_MAX * 100));
-                            const cls = pct <= 0 ? ' at-start' : (pct >= 100 ? ' at-end' : '');
-                            return '<span class="slider-tick' + cls + '" style="left:' + pct.toFixed(2) + '%">' + t[1] + '</span>';
-                        }).join('');
-                        return;
-                    }
+                const pan = panRow.querySelector('.slider-window-pan');
+                let lastWin = { winStart: 0, winEnd: 0, ready: false };
+                let emitting = false;
+
+                function cfgMin() { return Number(cfg.min) || 0; }
+                function valueMin() { return cfg.valueMin != null ? Number(cfg.valueMin) : cfgMin(); }
+                function logicalMax() { return Math.max(cfgMin() + 1, Number(typeof cfg.max === 'function' ? cfg.max() : cfg.max)); }
+                function isWindowed(mx) { return !!(cfg.tick && (typeof cfg.windowed === 'function' ? cfg.windowed(mx) : true)); }
+                function fmtTick(v) { return String(Math.round(v)) + (cfg.tickSuffix || ''); }
+                function fmtValue(v) { return String(Math.round(v)) + (cfg.unit ? ' ' + cfg.unit : ''); }
+                function currentRawValue() {
+                    const raw = parseFloat(input.value);
+                    if (isNaN(raw)) return cfg.fallbackValue != null ? Number(cfg.fallbackValue) : valueMin();
+                    return raw;
+                }
+
+                function renderLinear(mx) {
+                    const mn = cfgMin();
+                    panRow.hidden = true;
+                    hint.hidden = true;
                     scale.className = 'slider-scale';
-                    const mn = parseFloat(slider.min);
                     const labels = (typeof cfg.scale === 'function') ? cfg.scale(mx) : [String(Math.round(mn)), String(Math.round((mn + mx) / 2)), String(Math.round(mx))];
                     scale.innerHTML = labels.map(function (t) { return '<span>' + t + '</span>'; }).join('');
+                    slider.min = String(mn);
+                    slider.max = String(mx);
+                    slider.step = String(cfg.step || 1);
+                    const v = clampSliderNumber(currentRawValue(), mn, mx);
+                    slider.value = String(v);
+                    slider.setAttribute('aria-valuetext', String(v));
+                    lastWin.ready = false;
                 }
-                function setSliderFromInput() {
-                    const v = parseFloat(input.value);
-                    if (isNaN(v)) return;
-                    const mx = logicalMax(), bp = breakpoints(mx);
-                    const clamped = Math.max(Number(cfg.min), Math.min(mx, v));
-                    slider.value = bp ? String(sliderValueToPos(bp, clamped)) : String(clamped);
-                    slider.setAttribute('aria-valuetext', String(clamped));
+
+                function renderWindow(info) {
+                    const mn = cfgMin(), vMin = valueMin();
+                    const lo = Math.max(info.winStart, vMin);
+                    const v = clampSliderNumber(currentRawValue(), lo, info.winEnd);
+                    slider.min = String(lo);
+                    slider.max = String(info.winEnd);
+                    slider.step = String(cfg.step || 1);
+                    slider.value = String(v);
+                    slider.setAttribute('aria-valuetext', String(v));
+                    scale.className = 'slider-scale ticks';
+                    const width = Math.max(1, info.winEnd - info.winStart);
+                    scale.innerHTML = info.ticks.map(function (t) {
+                        const pct = clampSliderNumber((t - info.winStart) / width * 100, 0, 100);
+                        const cls = pct <= 0.01 ? ' at-start' : (pct >= 99.99 ? ' at-end' : '');
+                        return '<span class="slider-tick' + cls + '" style="left:' + pct.toFixed(2) + '%">' + fmtTick(t) + '</span>';
+                    }).join('');
+                    panRow.hidden = false;
+                    pan.min = String(info.min);
+                    pan.max = String(info.maxWinStart);
+                    pan.step = '1';
+                    pan.value = String(info.winStart);
+                    pan.disabled = info.maxWinStart <= info.min + 0.5;
+                    panRow.classList.toggle('is-single-window', info.maxWinStart <= info.min + 0.5);
+                    hint.hidden = false;
+                    hint.innerHTML = '当前显示 <b>' + fmtTick(info.winStart).trim() + ' – ' + fmtTick(info.winEnd).trim() + '</b>（' + (cfg.unit || '') + '）· 拖动下方刻度条切换区间';
+                    lastWin = { winStart: info.winStart, winEnd: info.winEnd, ready: true };
                 }
-                function emitFromValue(v) {
-                    input.value = String(v);
-                    // 走原生 input 事件：自动触发输入框上的校验（oninput）和实时计算（监听器）
-                    input.dispatchEvent(new Event('input', { bubbles: true }));
-                }
-                slider.addEventListener('input', function () {
-                    const mx = logicalMax(), bp = breakpoints(mx);
-                    if (bp) {
-                        let v = sliderPosToValue(bp, Number(slider.value));
-                        v = Math.max(Number(cfg.min), Math.min(mx, v));
-                        // 吸附时把滑块位置同步回精确的数值位置，避免视觉位置和数字不一致
-                        slider.value = String(sliderValueToPos(bp, v));
-                        slider.setAttribute('aria-valuetext', String(v));
-                        emitFromValue(v);
+
+                function syncDisplay(recenter) {
+                    const mx = logicalMax();
+                    if (!isWindowed(mx)) { renderLinear(mx); return; }
+                    const rawV = clampSliderNumber(currentRawValue(), valueMin(), mx);
+                    if (!recenter && lastWin.ready && rawV >= lastWin.winStart && rawV <= lastWin.winEnd) {
+                        const info = windowedRangeInfo({ min: cfgMin(), max: mx, value: rawV, tick: cfg.tick, span: cfg.span, winStart: lastWin.winStart });
+                        renderWindow(info);
                     } else {
-                        emitFromValue(slider.value);
+                        renderWindow(windowedRangeInfo({ min: cfgMin(), max: mx, value: rawV, tick: cfg.tick, span: cfg.span }));
+                    }
+                }
+
+                function emitFromValue(v) {
+                    const mx = logicalMax();
+                    const val = clampSliderNumber(v, valueMin(), mx);
+                    emitting = true;
+                    input.value = String(val);
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    emitting = false;
+                    syncDisplay(false);
+                }
+
+                slider.addEventListener('input', function () {
+                    const mx = logicalMax();
+                    if (isWindowed(mx)) {
+                        emitFromValue(Number(slider.value));
+                    } else {
+                        emitFromValue(clampSliderNumber(Number(slider.value), cfgMin(), mx));
                     }
                 });
-                // 非线性滑轨的键盘微调：←/→ 按逻辑步长（星数 1 星、表现分 10 分），Shift 10 倍，PageUp/Down 100 倍，Home/End 到两端
+
+                // 键盘微调：窗口内按细步长（星数 1 星、表现分 10 分、目标战力 100），Shift ×10，PageUp/Down 跨一格刻度，Home/End 到窗口两端
                 slider.addEventListener('keydown', function (ev) {
-                    const mx = logicalMax(), bp = breakpoints(mx);
-                    if (!bp || !cfg.keyStep) return;
+                    if (!isWindowed(logicalMax())) return;
+                    const mx = logicalMax(), vMin = valueMin();
+                    const step = Number(cfg.keyStep || cfg.step || 1) * (ev.shiftKey ? 10 : 1);
+                    const tick = Number(cfg.tick) || step;
                     let delta = 0, target = null;
-                    const step = cfg.keyStep * (ev.shiftKey ? 10 : 1);
                     if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') delta = -step;
                     else if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') delta = step;
-                    else if (ev.key === 'PageDown') delta = -step * 10;
-                    else if (ev.key === 'PageUp') delta = step * 10;
-                    else if (ev.key === 'Home') target = Number(cfg.min);
-                    else if (ev.key === 'End') target = mx;
+                    else if (ev.key === 'PageDown') delta = -tick;
+                    else if (ev.key === 'PageUp') delta = tick;
+                    else if (ev.key === 'Home') target = Math.max(lastWin.winStart, vMin);
+                    else if (ev.key === 'End') target = lastWin.winEnd;
                     else return;
-                    const curRaw = parseFloat(input.value);
-                    const cur = isNaN(curRaw) ? Number(cfg.min) : Math.max(Number(cfg.min), Math.min(mx, curRaw));
-                    const next = target != null ? target : Math.max(Number(cfg.min), Math.min(mx, cur + delta));
+                    const cur = clampSliderNumber(currentRawValue(), Math.max(lastWin.winStart, vMin), lastWin.winEnd);
+                    const next = target != null ? target : clampSliderNumber(cur + delta, Math.max(lastWin.winStart, vMin), lastWin.winEnd);
                     emitFromValue(next);
-                    setSliderFromInput();
                     ev.preventDefault();
                 });
-                input.addEventListener('input', setSliderFromInput);
-                input.addEventListener('change', setSliderFromInput);
+
+                pan.addEventListener('input', function () {
+                    const mx = logicalMax();
+                    if (!isWindowed(mx)) return;
+                    const info = windowedRangeInfo({ min: cfgMin(), max: mx, value: clampSliderNumber(currentRawValue(), valueMin(), mx), tick: cfg.tick, span: cfg.span, winStart: pan.value });
+                    pan.value = String(info.winStart);
+                    renderWindow(info);
+                });
+                panRow.querySelectorAll('.window-pan-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        const mx = logicalMax();
+                        if (!isWindowed(mx)) return;
+                        const dir = Number(btn.getAttribute('data-dir')) || 1;
+                        const info0 = windowedRangeInfo({ min: cfgMin(), max: mx, value: clampSliderNumber(currentRawValue(), valueMin(), mx), tick: cfg.tick, span: cfg.span, winStart: lastWin.winStart });
+                        const nextStart = windowStartFromPan(info0.min, info0.maxWinStart, info0.winStart + dir * info0.tick, info0.tick);
+                        const info = windowedRangeInfo({ min: cfgMin(), max: mx, value: clampSliderNumber(currentRawValue(), valueMin(), mx), tick: cfg.tick, span: cfg.span, winStart: nextStart });
+                        renderWindow(info);
+                    });
+                });
+
+                input.addEventListener('input', function () {
+                    if (emitting) return;
+                    syncDisplay(true);
+                });
+                input.addEventListener('change', function () {
+                    if (emitting) return;
+                    syncDisplay(true);
+                });
+
+                slider.__refresh = function () { syncDisplay(true); };
+                slider.__sync = function () { syncDisplay(true); };
                 input.__autoSlider = slider;
-                slider.__renderScale = renderScale;
-                // 初始 bounds：非线性滑轨内部用 0..1000 位置值
-                {
-                    const mx0 = logicalMax(), bp0 = breakpoints(mx0);
-                    if (bp0) { slider.min = '0'; slider.max = String(SLIDER_POS_MAX); slider.step = '1'; }
-                    else { slider.min = String(cfg.min); slider.max = String(mx0); slider.step = String(cfg.step || 1); }
-                }
-                renderScale();
-                setSliderFromInput();
+                input.__syncSlider = function () { syncDisplay(true); };
+                syncDisplay(true);
             });
         }
 
@@ -6346,22 +6871,8 @@
             INPUT_SLIDER_CONFIGS.forEach(function (cfg) {
                 const input = document.getElementById(cfg.id);
                 const slider = input && input.__autoSlider;
-                if (!slider) return;
-                const mn = Number(cfg.min);
-                const mx = Math.max(mn + 1, Number(typeof cfg.max === 'function' ? cfg.max() : cfg.max));
-                const bp = typeof cfg.nonlinear === 'function' ? cfg.nonlinear(mx) : null;
-                if (bp) {
-                    slider.min = '0'; slider.max = String(SLIDER_POS_MAX); slider.step = '1';
-                } else {
-                    slider.min = String(mn); slider.max = String(mx); slider.step = String(cfg.step || 1);
-                }
-                if (typeof slider.__renderScale === 'function') slider.__renderScale();
-                const raw = parseFloat(input.value);
-                if (!isNaN(raw)) {
-                    const v = Math.max(mn, Math.min(mx, raw));
-                    slider.value = bp ? String(sliderValueToPos(bp, v)) : String(v);
-                    slider.setAttribute('aria-valuetext', String(v));
-                }
+                if (!slider || typeof slider.__refresh !== 'function') return;
+                slider.__refresh();
             });
         }
 
@@ -9103,93 +9614,420 @@
                 else if (percent >= 80) fill.classList.add('warn');
             }
             if (hint) {
+                hint.classList.remove('warn', 'danger');
                 if (percent >= 90) {
-                    hint.style.color = '#ff6b6b';
+                    hint.classList.add('danger');
                     hint.textContent = '⚠️ 存储即将用尽，请立即导出备份并清理旧记录';
                 } else if (percent >= 80) {
-                    hint.style.color = '#ff9800';
+                    hint.classList.add('warn');
                     hint.textContent = '⚠️ 占用偏高，建议尽快导出备份';
                 } else {
-                    hint.style.color = 'rgba(255,255,255,0.4)';
                     hint.textContent = '清缓存或卸载前建议先导出备份';
                 }
             }
             return percent;
         }
 
-        // 导出全部本地数据为 JSON 备份文件
-        function exportBackup() {
+// ===== v6.5 数据管理：新手友好的导出备份 / 导入恢复（APK / 手机网页 / 电脑网页） =====
+        let backupCurrentPayload = null;
+        let backupCurrentJson = '';
+        let pendingImportPayload = null;
+        let backupPickedHandlerBound = false;
+
+        function getNativeBridgeInfo() {
+            let bridge = null;
+            try { if (typeof AndroidBridge !== 'undefined' && AndroidBridge) bridge = AndroidBridge; } catch (e) {}
+            const ua = navigator.userAgent || '';
+            const legacyShell = !bridge && ((typeof AndroidUpdate !== 'undefined') || /;\s*wv\)/i.test(ua));
+            const isAndroid = /Android/i.test(ua);
+            const isIOS = /iP(hone|ad|od)/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            const isWeChat = /MicroMessenger/i.test(ua);
+            return { bridge: bridge, legacyShell: legacyShell, isAndroid: isAndroid, isIOS: isIOS, isWeChat: isWeChat, isMobile: isAndroid || isIOS || /Mobi/i.test(ua) };
+        }
+
+        function buildBackupPayload() {
             const data = {};
             for (let i = 0; i < localStorage.length; i++) {
                 const key = localStorage.key(i);
                 data[key] = localStorage.getItem(key);
             }
-            const payload = {
+            return {
                 app: BACKUP_APP_ID,
                 version: __APP_VERSION__.currentVersion,
                 exportedAt: new Date().toISOString(),
                 data: data
             };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const stamp = new Date();
+        }
+
+        function backupFileName(prefix) {
+            const d = new Date();
             const pad = n => String(n).padStart(2, '0');
-            const fileName = '王者战力计算器备份_' + stamp.getFullYear()
-                + pad(stamp.getMonth() + 1) + pad(stamp.getDate()) + '_'
-                + pad(stamp.getHours()) + pad(stamp.getMinutes()) + '.json';
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = fileName;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            return prefix + '_' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes()) + '.json';
+        }
+
+        function countBackupHistory(data, key) {
+            try {
+                const arr = JSON.parse((data && data[key]) || '[]');
+                return Array.isArray(arr) ? arr.length : 0;
+            } catch (e) { return 0; }
+        }
+
+        function summarizeBackupData(data) {
+            return {
+                total: Object.keys(data || {}).length,
+                calc: countBackupHistory(data, STORAGE_KEY_CALC),
+                plan: countBackupHistory(data, STORAGE_KEY_PLAN)
+            };
+        }
+
+        function escapeBackupHtml(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+            });
+        }
+
+        function formatBackupTime(iso) {
+            if (!iso) return '未知时间';
+            const d = new Date(iso);
+            return isNaN(d.getTime()) ? String(iso) : d.toLocaleString();
+        }
+
+        function openBackupModal(title, bodyHtml) {
+            const modal = document.getElementById('backupModal');
+            const titleEl = document.getElementById('backupModalTitle');
+            const bodyEl = document.getElementById('backupModalBody');
+            if (!modal || !titleEl || !bodyEl) return;
+            titleEl.textContent = title;
+            bodyEl.innerHTML = bodyHtml;
+            modal.classList.add('show');
+        }
+
+        function closeBackupModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            const modal = document.getElementById('backupModal');
+            if (modal) modal.classList.remove('show');
+        }
+
+        function setBackupStatus(msg, isErr) {
+            const el = document.getElementById('backupStatus');
+            if (!el) { if (msg) showToast(msg, isErr ? 'error' : 'success'); return; }
+            el.className = 'backup-status' + (isErr ? ' err' : '');
+            el.textContent = msg || '';
+        }
+
+        // 导出备份：弹窗里有大按钮 + 复制文本兜底，老 APK / iPhone / 微信里也能完成
+        function exportBackup() {
             playClickSound('click');
-            showToast('📤 备份已导出：' + Object.keys(data).length + ' 项数据', 'success');
+            const payload = buildBackupPayload();
+            backupCurrentPayload = payload;
+            backupCurrentJson = JSON.stringify(payload, null, 2);
+            const sum = summarizeBackupData(payload.data);
+            const plat = getNativeBridgeInfo();
+            let primaryLabel = '💾 保存备份文件';
+            let primaryHidden = '';
+            let copyClass = 'secondary';
+            let note = '电脑/手机浏览器：点「保存备份文件」会下载一个 .json 文件到「下载」文件夹；如果没反应，就点「复制备份文本」，把整段文字存到微信收藏/备忘录。';
+            if (plat.legacyShell) {
+                primaryHidden = ' style="display:none;"';
+                copyClass = 'primary';
+                note = '当前是旧版安卓安装包，外壳不支持保存文件。请点「复制备份文本」，把整段文字发到微信/备忘录保存；安装新版 APK 后可直接保存到「下载」文件夹。';
+            } else if (plat.bridge) {
+                primaryLabel = '💾 保存到手机「下载」文件夹';
+                note = '安卓 App：点上面按钮会把备份文件保存到「下载」文件夹；也可以复制备份文本，发到微信收藏备用。';
+            } else if (plat.isIOS) {
+                primaryLabel = '💾 保存备份文件（存到「文件」App）';
+                note = 'iPhone：点保存会存到「文件」App；如果没有反应，就点「复制备份文本」，粘贴到备忘录或微信收藏保存。导入时选文件或粘贴文本都可以。';
+            } else if (plat.isWeChat) {
+                note = '微信内置浏览器可能拦截文件下载：如果保存没反应，请点「复制备份文本」，或点右上角「在浏览器打开」再保存。';
+            }
+            const html = ''
+                + '<div class="backup-modal-sub">换手机、清缓存或卸载前，先导出备份。备份里包含历史记录、英雄设置等全部本地数据。</div>'
+                + '<div class="backup-summary">共 <b>' + sum.total + '</b> 项数据 · 计算记录 <b>' + sum.calc + '</b> 条 · 规划记录 <b>' + sum.plan + '</b> 条<br>导出时间：' + escapeBackupHtml(formatBackupTime(payload.exportedAt)) + ' · 版本 v' + escapeBackupHtml(payload.version) + '</div>'
+                + '<div class="backup-actions">'
+                + '<button type="button" id="backupSaveFileBtn" class="backup-btn primary"' + primaryHidden + ' onclick="saveBackupFile()">' + primaryLabel + '</button>'
+                + '<button type="button" class="backup-btn ' + copyClass + '" onclick="copyBackupText()">📋 复制备份文本</button>'
+                + '</div>'
+                + '<div class="backup-note" id="backupSaveNote">' + escapeBackupHtml(note) + '</div>'
+                + '<div class="backup-divider">备份文本（可长按/右键全选复制）</div>'
+                + '<textarea id="backupExportText" class="backup-textarea" readonly>' + escapeBackupHtml(backupCurrentJson) + '</textarea>'
+                + '<div id="backupStatus" class="backup-status"></div>';
+            openBackupModal('📤 导出备份', html);
         }
 
-        function triggerImportBackup() {
-            const input = document.getElementById('backupFileInput');
-            if (input) input.click();
-        }
-
-        // 从备份文件恢复数据
-        function importBackup(event) {
-            const file = event.target.files && event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                let payload;
+        function saveBackupFile() {
+            if (!backupCurrentJson) return;
+            const plat = getNativeBridgeInfo();
+            const fileName = backupFileName('王者战力计算器备份');
+            if (plat.legacyShell) {
+                setBackupStatus('旧版 APK 不支持保存文件，请用「复制备份文本」', true);
+                return;
+            }
+            if (plat.bridge && typeof plat.bridge.saveBackupFile === 'function') {
                 try {
-                    payload = JSON.parse(e.target.result);
-                } catch (err) {
-                    showToast('❌ 文件不是有效的备份（JSON 解析失败）', 'error');
-                    return;
-                }
-                if (!payload || payload.app !== BACKUP_APP_ID || !payload.data || typeof payload.data !== 'object') {
-                    showToast('❌ 不是本工具的备份文件，已取消', 'error');
-                    return;
-                }
-                const keys = Object.keys(payload.data);
-                const ok = confirm('检测到备份文件：\n版本 v' + (payload.version || '未知')
-                    + '，导出于 ' + (payload.exportedAt ? new Date(payload.exportedAt).toLocaleString() : '未知')
-                    + '\n共 ' + keys.length + ' 项数据。\n\n导入会覆盖当前全部本地数据，确定继续吗？');
-                if (!ok) { event.target.value = ''; return; }
-                try {
-                    localStorage.clear();
-                    for (const key of keys) {
-                        localStorage.setItem(key, payload.data[key]);
+                    const resRaw = plat.bridge.saveBackupFile(backupCurrentJson, fileName);
+                    let res = resRaw;
+                    if (typeof resRaw === 'string') { try { res = JSON.parse(resRaw); } catch (e) { res = { ok: /ok|true|success/i.test(resRaw), path: resRaw }; } }
+                    if (res && res.ok) {
+                        setBackupStatus('✅ 已保存到：' + (res.path || '下载文件夹') + '（文件名 ' + fileName + '）', false);
+                        showToast('📤 备份已保存到「下载」文件夹', 'success');
+                    } else {
+                        setBackupStatus('❌ 保存失败：' + ((res && res.error) || '无法写入文件') + '。请改用「复制备份文本」', true);
                     }
                 } catch (err) {
-                    showToast('❌ 写入失败：存储空间不足，请清理后重试', 'error');
-                    return;
+                    console.error('native saveBackupFile failed', err);
+                    setBackupStatus('❌ 保存失败，请改用「复制备份文本」', true);
                 }
-                showToast('📥 恢复成功，页面即将刷新', 'success');
-                setTimeout(() => location.reload(), 800);
+                return;
+            }
+            try {
+                const blob = new Blob([backupCurrentJson], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+                setBackupStatus('已发起下载：' + fileName + '。如果「下载」里没找到，请用「复制备份文本」', false);
+                showToast('📤 已发起备份下载', 'success');
+            } catch (err) {
+                setBackupStatus('❌ 当前浏览器无法直接下载，请用「复制备份文本」', true);
+            }
+        }
+
+        function copyBackupText() {
+            const ta = document.getElementById('backupExportText');
+            if (!ta) return;
+            ta.focus();
+            if (typeof ta.setSelectionRange === 'function') ta.setSelectionRange(0, ta.value.length);
+            ta.select();
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+            const done = function () {
+                setBackupStatus('✅ 已复制备份文本。可粘贴到备忘录、微信收藏或发给自己的文件传输助手保存。', false);
+                showToast('📋 备份文本已复制', 'success');
             };
-            reader.onerror = function() { showToast('❌ 文件读取失败', 'error'); };
-            reader.readAsText(file);
-            event.target.value = '';
+            const fail = function () {
+                setBackupStatus('已选中全部文本，请长按/右键选择「复制」；如果没有弹出菜单，请手动全选文本框内容复制。', true);
+            };
+            if (ok) { done(); return; }
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(ta.value).then(done).catch(fail);
+            } else {
+                fail();
+            }
+        }
+
+        // 导入恢复：先选文件/粘贴文本 → 预览摘要 → 再确认覆盖，失败自动回滚
+        function triggerImportBackup() {
+            playClickSound('click');
+            pendingImportPayload = null;
+            const plat = getNativeBridgeInfo();
+            let pickLabel = '📁 选择备份文件';
+            let note = '电脑 / 安卓 / iPhone 都可以点「选择备份文件」，选中之前的 .json 备份；如果手机里找不到文件或选不了，就用下面的「粘贴备份文本」。';
+            if (plat.bridge && typeof plat.bridge.pickBackupFile === 'function') {
+                pickLabel = '📁 选择备份文件（系统文件选择器）';
+                note = '安卓 App 会打开系统文件选择器，到「下载」文件夹选之前的 .json 备份；也可以把备份文本粘贴到下面。导入前会先预览，不会直接覆盖。';
+            } else if (plat.legacyShell) {
+                pickLabel = '📁 选择备份文件（旧版 APK 可能无反应）';
+                note = '旧版安卓 APK 的文件选择可能没有反应；如果点了没弹出选择器，请直接用下面的「粘贴备份文本」，把之前复制的整段文字粘贴进来。';
+            } else if (plat.isIOS) {
+                note = 'iPhone：点「选择备份文件」可从「文件」App 里选 .json 备份；也可以把备份文本粘贴到下面（在文本框里长按 → 粘贴）。导入前会先预览，不会直接覆盖。';
+            }
+            const html = ''
+                + '<div class="backup-modal-sub">导入前会先给你看备份摘要并确认，不会一上来就覆盖。两种方式任选一种即可：</div>'
+                + '<div class="backup-actions">'
+                + '<button type="button" class="backup-btn primary" onclick="pickBackupFile()">' + pickLabel + '</button>'
+                + '<button type="button" class="backup-btn secondary" onclick="toggleBackupPaste()">📋 粘贴备份文本</button>'
+                + '</div>'
+                + '<div class="backup-paste-wrap" id="backupPasteWrap" hidden>'
+                + '<textarea id="backupPasteText" class="backup-textarea" style="margin-top:0;" placeholder="把之前复制的备份文本整段粘贴到这里…" oninput="clearBackupStatus()"></textarea>'
+                + '<button type="button" class="backup-btn primary" style="margin-top:8px;" onclick="parsePastedBackup()">下一步：预览备份</button>'
+                + '</div>'
+                + '<div class="backup-note" id="backupImportNote">' + escapeBackupHtml(note) + '</div>'
+                + '<div id="backupStatus" class="backup-status"></div>';
+            openBackupModal('📥 导入恢复', html);
+        }
+
+        function clearBackupStatus() { setBackupStatus('', false); }
+
+        function toggleBackupPaste() {
+            const wrap = document.getElementById('backupPasteWrap');
+            if (!wrap) return;
+            wrap.hidden = !wrap.hidden;
+            if (!wrap.hidden) {
+                const ta = document.getElementById('backupPasteText');
+                if (ta) setTimeout(function () { try { ta.focus(); } catch (e) {} }, 50);
+            }
+        }
+
+        function ensureAndroidBackupPickHandler() {
+            if (backupPickedHandlerBound) return;
+            backupPickedHandlerBound = true;
+            window.onAndroidBackupPicked = function (text) {
+                if (!text) { setBackupStatus('没有读到文件内容，请换一个文件或改用「粘贴备份文本」', true); return; }
+                handleBackupText(String(text));
+            };
+            window.onAndroidBackupPickCancelled = function (msg) {
+                setBackupStatus(msg || '已取消选择文件', true);
+            };
+        }
+
+        function pickBackupFile() {
+            const plat = getNativeBridgeInfo();
+            if (plat.bridge && typeof plat.bridge.pickBackupFile === 'function') {
+                ensureAndroidBackupPickHandler();
+                try {
+                    const res = plat.bridge.pickBackupFile();
+                    let parsed = res;
+                    if (typeof res === 'string' && res.trim()) { try { parsed = JSON.parse(res); } catch (e) {} }
+                    if (parsed && typeof parsed === 'object' && parsed.ok && parsed.content) {
+                        handleBackupText(String(parsed.content));
+                        return;
+                    }
+                    if (parsed && typeof parsed === 'object' && parsed.ok === false && parsed.error) {
+                        setBackupStatus('❌ ' + parsed.error, true);
+                        return;
+                    }
+                    setBackupStatus('请在弹出的系统文件选择器里选择 .json 备份文件…', false);
+                } catch (err) {
+                    console.error('native pickBackupFile failed', err);
+                    setBackupStatus('❌ 打不开文件选择器，请改用「粘贴备份文本」', true);
+                }
+                return;
+            }
+            const input = document.getElementById('backupFileInput');
+            if (input) { input.value = ''; input.click(); }
+        }
+
+        function importBackup(event) {
+            const input = event && event.target;
+            const file = input && input.files && input.files[0];
+            if (!file) return;
+            const finish = function () { try { input.value = ''; } catch (e) {} };
+            const onFail = function () { setBackupStatus('❌ 文件读取失败，请重试或改用「粘贴备份文本」', true); finish(); };
+            if (typeof file.text === 'function') {
+                file.text().then(function (text) { finish(); handleBackupText(text); }).catch(onFail);
+            } else {
+                const reader = new FileReader();
+                reader.onload = function (e) { finish(); handleBackupText(e.target && e.target.result ? String(e.target.result) : ''); };
+                reader.onerror = onFail;
+                reader.readAsText(file);
+            }
+        }
+
+        function parsePastedBackup() {
+            const ta = document.getElementById('backupPasteText');
+            const text = ta ? ta.value : '';
+            if (!text || !text.trim()) { setBackupStatus('请先把备份文本粘贴到文本框里', true); return; }
+            handleBackupText(text);
+        }
+
+        function validateBackupPayload(payload) {
+            if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return { ok: false, error: '备份内容格式不对（不是 JSON 对象）' };
+            if (payload.app !== BACKUP_APP_ID) return { ok: false, error: '这不是「王者战力计算器」的备份文件' };
+            if (!payload.data || typeof payload.data !== 'object' || Array.isArray(payload.data)) return { ok: false, error: '备份里缺少数据内容' };
+            const clean = {};
+            const keys = Object.keys(payload.data);
+            if (!keys.length) return { ok: false, error: '备份里没有任何数据' };
+            for (let i = 0; i < keys.length; i++) {
+                const key = keys[i];
+                if (key === '__proto__' || key === 'prototype' || key === 'constructor') continue;
+                const val = payload.data[key];
+                if (typeof val !== 'string') return { ok: false, error: '备份数据项「' + key + '」格式异常' };
+                clean[key] = val;
+                if (clean[key].length > 4 * 1024 * 1024) return { ok: false, error: '备份内容过大（超过 4MB），无法安全恢复' };
+            }
+            return { ok: true, payload: { app: BACKUP_APP_ID, version: payload.version || '未知', exportedAt: payload.exportedAt || null, data: clean } };
+        }
+
+        function handleBackupText(text) {
+            let raw = String(text || '').replace(/^\uFEFF/, '').trim();
+            if (!raw) { setBackupStatus('备份内容是空的，请重新复制或选择文件', true); return; }
+            let payload;
+            try { payload = JSON.parse(raw); } catch (err) {
+                setBackupStatus('❌ 备份内容不是完整的 JSON（可能复制时被截断了），请重新复制全部文本或选择 .json 文件', true);
+                return;
+            }
+            const check = validateBackupPayload(payload);
+            if (!check.ok) { setBackupStatus('❌ ' + check.error + '，已取消', true); return; }
+            pendingImportPayload = check.payload;
+            renderImportConfirm(pendingImportPayload);
+        }
+
+        function renderImportConfirm(payload) {
+            const sum = summarizeBackupData(payload.data);
+            const curData = buildBackupPayload().data;
+            const curSum = summarizeBackupData(curData);
+            const html = ''
+                + '<div class="backup-modal-sub">已识别备份内容，请核对下面的信息，确认后才会覆盖当前数据：</div>'
+                + '<div class="backup-summary">'
+                + '<b>备份版本：</b>v' + escapeBackupHtml(payload.version) + '<br>'
+                + '<b>导出时间：</b>' + escapeBackupHtml(formatBackupTime(payload.exportedAt)) + '<br>'
+                + '<b>备份内含：</b>共 ' + sum.total + ' 项数据 · 计算记录 <b>' + sum.calc + '</b> 条 · 规划记录 <b>' + sum.plan + '</b> 条<br>'
+                + '<b>当前设备：</b>计算记录 ' + curSum.calc + ' 条 · 规划记录 ' + curSum.plan + ' 条'
+                + '</div>'
+                + '<div class="backup-note warn">⚠️ 导入会用备份覆盖当前设备的全部本地数据。建议先返回并「导出备份」保存当前记录；如果写入时存储失败，会自动恢复到导入前的数据，不会丢失当前记录。</div>'
+                + '<div class="backup-actions" style="margin-top:12px;">'
+                + '<button type="button" class="backup-btn primary" id="backupConfirmBtn" onclick="confirmImportBackup()">✅ 确认覆盖并恢复</button>'
+                + '<button type="button" class="backup-btn secondary" onclick="triggerImportBackup()">↩ 返回重新选择</button>'
+                + '</div>'
+                + '<div id="backupStatus" class="backup-status"></div>';
+            openBackupModal('📥 确认导入', html);
+        }
+
+        // 生成恢复前快照，供失败时回滚（纯逻辑便于单测）
+        function snapshotLocalStorage() {
+            const snap = {};
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                snap[key] = localStorage.getItem(key);
+            }
+            return snap;
+        }
+        function restoreSnapshotToStorage(snap) {
+            localStorage.clear();
+            Object.keys(snap || {}).forEach(function (key) {
+                if (key === '__proto__' || key === 'prototype' || key === 'constructor') return;
+                localStorage.setItem(key, snap[key]);
+            });
+        }
+        function applyBackupWithRollback(backupData) {
+            const snapshot = snapshotLocalStorage();
+            try {
+                localStorage.clear();
+                Object.keys(backupData).forEach(function (key) {
+                    if (key === '__proto__' || key === 'prototype' || key === 'constructor') return;
+                    localStorage.setItem(key, backupData[key]);
+                });
+                return { ok: true };
+            } catch (err) {
+                let rolledBack = true;
+                try { restoreSnapshotToStorage(snapshot); } catch (e2) { rolledBack = false; }
+                return { ok: false, error: (err && err.message) || '写入失败', rolledBack: rolledBack };
+            }
+        }
+
+        function confirmImportBackup() {
+            if (!pendingImportPayload) { setBackupStatus('没有待导入的备份，请返回重新选择', true); return; }
+            const check = validateBackupPayload(pendingImportPayload);
+            if (!check.ok) { setBackupStatus('❌ ' + check.error, true); return; }
+            const btn = document.getElementById('backupConfirmBtn');
+            if (btn) btn.disabled = true;
+            const res = applyBackupWithRollback(check.payload.data);
+            if (!res.ok) {
+                if (btn) btn.disabled = false;
+                setBackupStatus(res.rolledBack
+                    ? '❌ 写入失败（可能是存储空间不足）：已自动恢复到导入前的数据，当前记录没有丢'
+                    : '❌ 写入失败，且回滚也未完成；请不要刷新页面，先截图联系反馈', true);
+                return;
+            }
+            pendingImportPayload = null;
+            setBackupStatus('✅ 恢复成功！页面即将刷新…', false);
+            showToast('📥 恢复成功，正在刷新页面', 'success');
+            setTimeout(function () { location.reload(); }, 700);
         }
 
         // 启动时容量预警（仅提示一次，不打断操作）
@@ -9203,6 +10041,7 @@
         // ========== 战力分享图（Canvas 绘制，可保存） ==========
         const SHARE_SITE_URL = 'https://ycmastergit.github.io/wzry-power-calc/';
         let shareImageReady = false;
+        let shareImageDataUrl = '';
 
         // 以 CORS 方式加载头像，失败返回 null（兜底为首字圆牌）
         function loadShareImage(src) {
@@ -9562,6 +10401,22 @@
             ctx.fillStyle = '#ffd700'; ctx.fill();
 
             shareImageReady = true;
+            try {
+                shareImageDataUrl = canvas.toDataURL('image/png');
+                const img = document.getElementById('sharePreviewImg');
+                if (img) img.src = shareImageDataUrl;
+            } catch (e) {
+                shareImageDataUrl = '';
+                console.error('分享图导出预览失败', e);
+            }
+        }
+
+        function setShareSaveHint(msg) {
+            const hint = document.getElementById('shareSaveHint');
+            if (!hint) return;
+            if (!msg) { hint.style.display = 'none'; hint.textContent = ''; return; }
+            hint.style.display = 'block';
+            hint.textContent = msg;
         }
 
         function openShareCard() {
@@ -9574,6 +10429,18 @@
             const modal = document.getElementById('shareModal');
             modal.classList.add('show');
             shareImageReady = false;
+            shareImageDataUrl = '';
+            setShareSaveHint('');
+            const img = document.getElementById('sharePreviewImg');
+            if (img) img.removeAttribute('src');
+            const btn = document.getElementById('shareSaveBtn');
+            if (btn) {
+                const plat = getNativeBridgeInfo();
+                if (plat.bridge && typeof plat.bridge.saveImageToGallery === 'function') btn.textContent = '💾 保存到手机相册';
+                else if (plat.legacyShell) btn.textContent = '⚠️ 旧版 APK 无法直接存相册';
+                else if (plat.isIOS) btn.textContent = '📱 长按上方图片保存到相册';
+                else btn.textContent = '💾 保存图片';
+            }
             drawShareCard().catch(err => {
                 console.error('分享图绘制失败:', err);
                 showToast('❌ 分享图生成失败，请重试', 'error');
@@ -9586,18 +10453,58 @@
         }
 
         function saveShareImage() {
-            if (!shareImageReady) { showToast('图片还在生成中，请稍候', 'info'); return; }
+            if (!shareImageReady || !shareImageDataUrl) { showToast('图片还在生成中，请稍候', 'info'); return; }
+            const fileName = '战力分享_' + ((currentHero && currentHero.name) ? currentHero.name : '王者') + '.png';
+            const plat = getNativeBridgeInfo();
+            // 1) 新版安卓 APK：调用原生桥保存到系统相册（MediaStore，不需要存储权限）
+            if (plat.bridge && typeof plat.bridge.saveImageToGallery === 'function') {
+                try {
+                    const base64 = shareImageDataUrl.replace(/^data:image\/png;base64,/, '');
+                    const resRaw = plat.bridge.saveImageToGallery(base64, fileName);
+                    let res = resRaw;
+                    if (typeof resRaw === 'string') { try { res = JSON.parse(resRaw); } catch (e) { res = { ok: /ok|true|success/i.test(resRaw), path: resRaw }; } }
+                    if (res && res.ok) {
+                        setShareSaveHint('✅ 图片已保存到手机相册（相册 › 王者战力计算器）。');
+                        showToast('💾 已保存到手机相册', 'success');
+                    } else {
+                        setShareSaveHint('❌ 保存到相册失败：' + ((res && res.error) || '未知原因') + '。可以长按上方图片 → 保存图片。');
+                        showToast('❌ 保存到相册失败，可长按图片保存', 'error');
+                    }
+                } catch (err) {
+                    console.error('native saveImageToGallery failed', err);
+                    setShareSaveHint('❌ 调用相册保存失败：可以长按上方图片 → 保存图片。');
+                    showToast('❌ 保存失败，请长按图片保存', 'error');
+                }
+                return;
+            }
+            // 2) 旧版 APK 外壳：没有相册接口，不能假装成功
+            if (plat.legacyShell) {
+                setShareSaveHint('⚠️ 当前安装的是旧版安卓 APK：外壳里没有「保存到相册」接口，点按钮不会真正保存。请先截屏保存这张分享图，并安装新版 APK（新版可直接保存到相册）。');
+                showToast('旧版 APK 无法直接存入相册，请更新 APK', 'warning');
+                return;
+            }
+            // 3) iPhone / iPad：Safari 不支持用下载把图片写进相册，引导长按保存（预览图已开 -webkit-touch-callout）
+            if (plat.isIOS) {
+                setShareSaveHint('📱 请长按上方图片 → 选择「存储到“照片”」即可保存到相册。');
+                showToast('请长按上方图片保存到相册', 'info');
+                return;
+            }
+            // 4) 安卓手机网页 / 电脑网页：沿用浏览器下载（Android Chrome 下载的 PNG 可进相册/图库）
             try {
-                const url = document.getElementById('shareCanvas').toDataURL('image/png');
                 const a = document.createElement('a');
-                a.href = url;
-                a.download = '战力分享_' + currentHero.name + '.png';
+                a.href = shareImageDataUrl;
+                a.download = fileName;
+                a.style.display = 'none';
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
-                showToast('💾 图片已保存', 'success');
+                setShareSaveHint(plat.isAndroid
+                    ? '💾 已开始下载分享图。若相册/图库没看到，请到浏览器「下载」里找，或长按上方图片 → 保存图片。'
+                    : '💾 已开始下载分享图，请到浏览器「下载」文件夹查看。');
+                showToast('💾 已开始下载分享图', 'success');
             } catch (err) {
                 console.error('保存图片失败:', err);
+                setShareSaveHint('❌ 保存失败：请长按上方图片 → 保存图片。');
                 showToast('❌ 保存失败，请长按图片另存', 'error');
             }
         }
@@ -11457,8 +12364,8 @@
             // 请将这个地址替换为你自己的版本信息文件地址
             versionUrl: './version.json',
             // 当前版本
-            currentVersion: '6.4-v1',
-            currentVersionName: 'v6.4-v1'
+            currentVersion: '6.5-v1',
+            currentVersionName: 'v6.5-v1'
         };
         
         // 最新版本信息缓存
